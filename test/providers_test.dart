@@ -141,9 +141,9 @@ void main() {
     final mockProps = MockPropertyRepository();
     when(() => mockAuth.restoreSession()).thenAnswer((_) async => _testUser);
     when(() => mockProps.fetchMine(limit: 50)).thenAnswer(
-      (_) async => PaginatedResponse(
+      (_) async => const PaginatedResponse(
         data: [_sampleProperty],
-        meta: const PaginationMeta(page: 1, limit: 50, total: 1, totalPages: 1),
+        meta: PaginationMeta(page: 1, limit: 50, total: 1, totalPages: 1),
       ),
     );
     when(() => mockProps.updateStatus('p-1', 3))
