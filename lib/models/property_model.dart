@@ -1,0 +1,249 @@
+class ImageItem {
+  final String original;
+  final String thumbnail;
+
+  const ImageItem({required this.original, required this.thumbnail});
+
+  factory ImageItem.fromJson(Map<String, dynamic> json) {
+    final orig = json['original'] as String? ?? '';
+    return ImageItem(
+      original: orig,
+      thumbnail: json['thumbnail'] as String? ?? orig,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'original': original, 'thumbnail': thumbnail};
+}
+
+class NearbyPlace {
+  final String name;
+  final int distanceMeters;
+
+  const NearbyPlace({required this.name, required this.distanceMeters});
+
+  factory NearbyPlace.fromJson(Map<String, dynamic> json) {
+    return NearbyPlace(
+      name: json['name'] as String? ?? '',
+      distanceMeters: (json['distance_meters'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'distance_meters': distanceMeters,
+      };
+}
+
+class PropertyModel {
+  final String id;
+  final String ownerId;
+  final String slug;
+  final String name;
+  final String? projectName;
+  final String? building;
+  final int propertyType;
+  final int status;
+  final int price;
+  final double propertySize;
+  final double pricePerUnit;
+  final int familySize;
+  final int bedrooms;
+  final int bathrooms;
+  final int floors;
+  final int parkingSpaces;
+  final int? yearBuilt;
+  final String detail;
+  final double latitude;
+  final double longitude;
+  final String address;
+  final String landmark;
+  final String subDistrict;
+  final String district;
+  final String province;
+  final String zipCode;
+  final List<String> furniture;
+  final List<String> centralServices;
+  final List<NearbyPlace> nearbyPlaces;
+  final String? firstImage;
+  final List<ImageItem> outsideImages;
+  final List<ImageItem> insideImages;
+  final String contactEmail;
+  final String ownerName;
+  final int viewCount;
+  final bool isFavorite;
+  final String createdAt;
+  final String updatedAt;
+
+  const PropertyModel({
+    required this.id,
+    required this.ownerId,
+    required this.slug,
+    required this.name,
+    this.projectName,
+    this.building,
+    required this.propertyType,
+    required this.status,
+    required this.price,
+    required this.propertySize,
+    required this.pricePerUnit,
+    required this.familySize,
+    required this.bedrooms,
+    required this.bathrooms,
+    required this.floors,
+    required this.parkingSpaces,
+    this.yearBuilt,
+    required this.detail,
+    required this.latitude,
+    required this.longitude,
+    required this.address,
+    required this.landmark,
+    required this.subDistrict,
+    required this.district,
+    required this.province,
+    required this.zipCode,
+    this.furniture = const [],
+    this.centralServices = const [],
+    this.nearbyPlaces = const [],
+    this.firstImage,
+    this.outsideImages = const [],
+    this.insideImages = const [],
+    required this.contactEmail,
+    required this.ownerName,
+    required this.viewCount,
+    this.isFavorite = false,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory PropertyModel.fromJson(Map<String, dynamic> json) {
+    return PropertyModel(
+      id: json['id'] as String? ?? '',
+      ownerId: json['owner_id'] as String? ?? '',
+      slug: json['slug'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      projectName: json['project_name'] as String?,
+      building: json['building'] as String?,
+      propertyType: (json['property_type'] as num?)?.toInt() ?? 1,
+      status: (json['status'] as num?)?.toInt() ?? 1,
+      price: (json['price'] as num?)?.toInt() ?? 0,
+      propertySize: (json['property_size'] as num?)?.toDouble() ?? 0.0,
+      pricePerUnit: (json['price_per_unit'] as num?)?.toDouble() ?? 0.0,
+      familySize: (json['family_size'] as num?)?.toInt() ?? 1,
+      bedrooms: (json['bedrooms'] as num?)?.toInt() ?? 0,
+      bathrooms: (json['bathrooms'] as num?)?.toInt() ?? 0,
+      floors: (json['floors'] as num?)?.toInt() ?? 1,
+      parkingSpaces: (json['parking_spaces'] as num?)?.toInt() ?? 0,
+      yearBuilt: (json['year_built'] as num?)?.toInt(),
+      detail: json['detail'] as String? ?? '',
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 13.750573,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 100.498519,
+      address: json['address'] as String? ?? '',
+      landmark: json['landmark'] as String? ?? '',
+      subDistrict: json['sub_district'] as String? ?? '',
+      district: json['district'] as String? ?? '',
+      province: json['province'] as String? ?? '',
+      zipCode: json['zip_code'] as String? ?? '',
+      furniture: (json['furniture'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      centralServices: (json['central_services'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      nearbyPlaces: (json['nearby_places'] as List<dynamic>?)
+              ?.map((e) => NearbyPlace.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      firstImage: json['first_image'] as String?,
+      outsideImages: (json['outside_images'] as List<dynamic>?)
+              ?.map((e) => ImageItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      insideImages: (json['inside_images'] as List<dynamic>?)
+              ?.map((e) => ImageItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      contactEmail: json['contact_email'] as String? ?? '',
+      ownerName: json['owner_name'] as String? ?? '',
+      viewCount: (json['view_count'] as num?)?.toInt() ?? 0,
+      isFavorite: json['is_favorite'] as bool? ?? false,
+      createdAt: json['created_at'] as String? ?? '',
+      updatedAt: json['updated_at'] as String? ?? '',
+    );
+  }
+
+  Map<String, dynamic> toPayload() => {
+        'name': name,
+        'project_name': projectName,
+        'building': building,
+        'property_type': propertyType,
+        'status': status,
+        'price': price,
+        'property_size': propertySize,
+        'family_size': familySize,
+        'bedrooms': bedrooms,
+        'bathrooms': bathrooms,
+        'floors': floors,
+        'parking_spaces': parkingSpaces,
+        'year_built': yearBuilt,
+        'detail': detail,
+        'latitude': latitude,
+        'longitude': longitude,
+        'address': address,
+        'landmark': landmark,
+        'sub_district': subDistrict,
+        'district': district,
+        'province': province,
+        'zip_code': zipCode,
+        'furniture': furniture,
+        'central_services': centralServices,
+        'nearby_places': nearbyPlaces.map((e) => e.toJson()).toList(),
+        'outside_images': outsideImages.map((e) => e.toJson()).toList(),
+        'inside_images': insideImages.map((e) => e.toJson()).toList(),
+        'contact_email': contactEmail.isEmpty ? null : contactEmail,
+      };
+
+  PropertyModel copyWith({bool? isFavorite, int? status}) {
+    return PropertyModel(
+      id: id,
+      ownerId: ownerId,
+      slug: slug,
+      name: name,
+      projectName: projectName,
+      building: building,
+      propertyType: propertyType,
+      status: status ?? this.status,
+      price: price,
+      propertySize: propertySize,
+      pricePerUnit: pricePerUnit,
+      familySize: familySize,
+      bedrooms: bedrooms,
+      bathrooms: bathrooms,
+      floors: floors,
+      parkingSpaces: parkingSpaces,
+      yearBuilt: yearBuilt,
+      detail: detail,
+      latitude: latitude,
+      longitude: longitude,
+      address: address,
+      landmark: landmark,
+      subDistrict: subDistrict,
+      district: district,
+      province: province,
+      zipCode: zipCode,
+      furniture: furniture,
+      centralServices: centralServices,
+      nearbyPlaces: nearbyPlaces,
+      firstImage: firstImage,
+      outsideImages: outsideImages,
+      insideImages: insideImages,
+      contactEmail: contactEmail,
+      ownerName: ownerName,
+      viewCount: viewCount,
+      isFavorite: isFavorite ?? this.isFavorite,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
+}

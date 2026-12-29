@@ -1,43 +1,48 @@
+# BF-property Mobile v2
 
+Modernized Flutter 3.50 / Dart 3 real estate application connected directly to the **BF-property v2 Rust + PostgreSQL API** — no Firebase, no Facebook Login.
 
-<!-- Name -->
-<h1 align="center">
-  <a href="https://www.bf-property.com/">BF-property Application </a> 
-</h1>
+## Tech Stack
 
+- **Flutter 3.50 / Dart 3.14** (Sound Null Safety, Material 3)
+- **Riverpod 3** (`Notifier` / `AsyncNotifier` state management)
+- **GoRouter 18** (declarative navigation with bottom-nav shell & auth guards)
+- **Dio 5** (REST client with JWT auth interceptor & automatic 401 refresh retry)
+- **flutter_map 8** (OpenStreetMap display & interactive pin picker)
+- **flutter_secure_storage 11** & **shared_preferences**
+- **image_picker** (multi-image listing uploads & avatar upload)
+- **mocktail** & **flutter_test** (unit & widget tests)
 
-## Tech Stack :electric_plug:
+## Features (Full Web Parity)
 
-<p align="center">
-  <img height="45" src="https://miro.medium.com/max/1400/1*1EdflNkq5gEqTy9yelFwDQ.png" />
-  <img height="45" src="https://firebase.google.com/images/social.png" />
-  <img height="45" src="https://raw.githubusercontent.com/jonataslaw/getx-community/master/get.png" />
-  
-</p>
+- Onboarding (3 slides persisted locally)
+- Native Email/Password Sign In, Sign Up, Forgot & Reset Password (stored in PostgreSQL)
+- Home with recommended listings, wired property type cards & popular province shortcuts
+- Full Search & Advanced Filters (keyword, 77 Thai provinces, type, price range, size range, family size, bedrooms, bathrooms, parking, furnished toggle, sort, pagination)
+- Property Detail (Exterior/Interior `PageView` gallery, specs, amenities, nearby places, OSM map, Google Maps launch, Share, Favorite toggle, **Contact Owner** sheet, **Interactive Mortgage Calculator** sheet)
+- My Listings (search, status filter, quick status update, edit, **view inquiries**, delete confirmation)
+- Multi-step Create / Edit Listing Wizard (type, specs, facilities, interactive OSM map picker, address, nearby places, multi-image upload)
+- Favorites (pull-to-refresh, optimistic toggle with rollback on failure)
+- Profile (view, edit, **avatar upload**, change password)
+- Settings (Language `TH`/`EN`/`ZH`, Theme `System`/`Light`/`Dark`, Currency `THB`/`USD`/`CNY`)
+- Contact Us + Newsletter Subscribe & Terms & Conditions
 
-- Flutter — Flutter is an open-source UI software development kit created by Google. It is used to develop cross platform applications for Android, iOS, Linux, Mac, Windows, Google Fuchsia, and the web from a single codebase. The first version of Flutter was known as codename "Sky" and ran on the Android operating system. — [flutter.dev](https://flutter.dev/)
-- Firebase —  is a Backend-as-a-Service — BaaS — that started as a YC11 startup and grew up into a next-generation app-development platform on Google Cloud Platform. — [firebase.google.com](https://firebase.google.com/?hl=th) 
-- GetX —  GetX is an extra-light and powerful solution for Flutter. It combines high-performance state management, intelligent dependency injection, and route management quickly and practically. — [GetX](https://pub.dev/packages/get) 
+## Local Run Instructions
 
-##  Project description :page_facing_up:
+```bash
+# Start BF-property v2 PostgreSQL + Rust API first, then:
+flutter pub get
 
-This project is a realestate application.
-## Screenshot
-Can see more floder screenshot
-<p align="left">
-<img src="screenshot/Screenshot_1628867636.png" width="125" height="auto">
-<img src="screenshot/Screenshot_1628866957.png" width="125" height="auto">
-<img src="screenshot/Screenshot_1628866961.png" width="125" height="auto">
-</p>
+# Android Emulator
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 
+# iOS Simulator / Web / Desktop
+flutter run --dart-define=API_BASE_URL=http://localhost:8080
+```
 
-## Quick start :rocket:
+## Testing
 
-Several quick start options are available:
-- Clone the repo: `git clone https://github.com/pimdotzazaza43/BF-property-Mobile.git`
-
-
-
-## :pushpin: Copyright and license
-
-Code and documentation copyright 2020  Code released under the [MIT License](https://github.com/pimdotzazaza43/BF-property/blob/master/LICENSE)
+```bash
+flutter analyze
+flutter test
+```

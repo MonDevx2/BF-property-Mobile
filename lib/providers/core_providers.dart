@@ -1,0 +1,45 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/network/api_client.dart';
+import '../repositories/auth_repository.dart';
+import '../repositories/favorite_repository.dart';
+import '../repositories/inquiry_repository.dart';
+import '../repositories/property_repository.dart';
+import '../repositories/token_storage.dart';
+import '../repositories/user_repository.dart';
+
+final sharedPrefsProvider = Provider<SharedPreferences>(
+  (ref) => throw UnimplementedError('Override sharedPrefsProvider in main()'),
+);
+
+final tokenStorageProvider = Provider<TokenStorage>(
+  (ref) => const SecureTokenStorage(),
+);
+
+final apiClientProvider = Provider<ApiClient>(
+  (ref) => ApiClient(tokenStorage: ref.watch(tokenStorageProvider)),
+);
+
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => AuthRepository(
+    ref.watch(apiClientProvider),
+    ref.watch(tokenStorageProvider),
+  ),
+);
+
+final userRepositoryProvider = Provider<UserRepository>(
+  (ref) => UserRepository(ref.watch(apiClientProvider)),
+);
+
+final propertyRepositoryProvider = Provider<PropertyRepository>(
+  (ref) => PropertyRepository(ref.watch(apiClientProvider)),
+);
+
+final favoriteRepositoryProvider = Provider<FavoriteRepository>(
+  (ref) => FavoriteRepository(ref.watch(apiClientProvider)),
+);
+
+final inquiryRepositoryProvider = Provider<InquiryRepository>(
+  (ref) => InquiryRepository(ref.watch(apiClientProvider)),
+);
