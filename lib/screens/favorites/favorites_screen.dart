@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/property_card.dart';
@@ -16,6 +17,7 @@ class FavoritesScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final user = ref.watch(authProvider).value;
     final settings = ref.watch(settingsProvider);
+    final rates = ref.watch(currentRatesMapProvider);
 
     if (user == null) {
       return Scaffold(
@@ -54,6 +56,7 @@ class FavoritesScreen extends ConsumerWidget {
                 return PropertyCard(
                   property: prop,
                   currency: settings.currency,
+                  rates: rates,
                   isFavorite: true,
                   onTap: () => context.push('/property/${prop.slug}'),
                   onFavoriteTap: () => ref.read(favoritesProvider.notifier).toggle(prop),

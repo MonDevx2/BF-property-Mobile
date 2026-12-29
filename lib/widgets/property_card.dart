@@ -60,6 +60,7 @@ class PropertyImage extends StatelessWidget {
 class PropertyCard extends StatelessWidget {
   final PropertyModel property;
   final String currency;
+  final Map<String, double>? rates;
   final bool isFavorite;
   final VoidCallback onTap;
   final VoidCallback? onFavoriteTap;
@@ -71,6 +72,7 @@ class PropertyCard extends StatelessWidget {
     required this.property,
     required this.currency,
     required this.onTap,
+    this.rates,
     this.isFavorite = false,
     this.onFavoriteTap,
     this.footer,
@@ -85,19 +87,39 @@ class PropertyCard extends StatelessWidget {
             ? property.outsideImages.first.original
             : null);
     final statusCol = statusColorFor(property.status);
+    final unit = l10n.sizeUnit(property.propertyType);
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Stack(
               children: [
                 PropertyImage(
                   url: imgUrl,
-                  height: compact ? 135 : 175,
+                  height: compact ? 132 : 182,
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.14),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.28),
+                          ],
+                          stops: const [0, 0.45, 1],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 Positioned(
                   top: 8,
@@ -106,7 +128,7 @@ class PropertyCard extends StatelessWidget {
                     spacing: 6,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
                           color: statusCol,
                           borderRadius: BorderRadius.circular(999),
@@ -121,9 +143,9 @@ class PropertyCard extends StatelessWidget {
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
+                          color: Colors.black.withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
@@ -143,14 +165,15 @@ class PropertyCard extends StatelessWidget {
                     top: 6,
                     right: 6,
                     child: Material(
-                      color: Colors.white.withValues(alpha: 0.92),
+                      color: Colors.white.withValues(alpha: 0.94),
                       shape: const CircleBorder(),
+                      elevation: 1,
                       child: IconButton(
                         constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                         padding: EdgeInsets.zero,
                         icon: Icon(
                           isFavorite ? Icons.favorite : Icons.favorite_border,
-                          size: 20,
+                          size: 19,
                           color: isFavorite ? Colors.pink : Colors.black54,
                         ),
                         onPressed: onFavoriteTap,
@@ -160,7 +183,7 @@ class PropertyCard extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(compact ? 11 : 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -170,6 +193,7 @@ class PropertyCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
+                          fontSize: compact ? 14.5 : 16,
                         ),
                   ),
                   const SizedBox(height: 3),
@@ -184,20 +208,46 @@ class PropertyCard extends StatelessWidget {
                               .join(', '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    CurrencyFormatter.format(property.price, currency),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: Theme.of(context).colorScheme.primary,
+                  SizedBox(height: compact ? 7 : 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          CurrencyFormatter.format(
+                            property.price,
+                            currency,
+                            customRates: rates,
+                          ),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontSize: compact ? 16 : 18,
+                                color: Theme.of(context).colorScheme.primary,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
                         ),
+                      ),
+                      if (!compact && property.pricePerUnit > 0)
+                        Text(
+                          '${CurrencyFormatter.format(property.pricePerUnit, currency, customRates: rates)}/$unit',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? 8 : 10),
+                  Divider(height: 1, color: Theme.of(context).dividerColor.withValues(alpha: 0.35)),
+                  SizedBox(height: compact ? 7 : 9),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -206,7 +256,7 @@ class PropertyCard extends StatelessWidget {
                       _Spec(icon: Icons.directions_car_outlined, label: '${property.parkingSpaces}'),
                       _Spec(
                         icon: Icons.square_foot,
-                        label: '${property.propertySize.toStringAsFixed(0)} ${l10n.sizeUnit(property.propertyType)}',
+                        label: '${property.propertySize.toStringAsFixed(0)} $unit',
                       ),
                     ],
                   ),
@@ -237,7 +287,10 @@ class _Spec extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 3),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+        ),
       ],
     );
   }

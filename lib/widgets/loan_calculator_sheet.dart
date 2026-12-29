@@ -8,11 +8,13 @@ import '../core/utils/loan_calculator.dart';
 class LoanCalculatorSheet extends StatefulWidget {
   final double initialPrice;
   final String currency;
+  final Map<String, double>? rates;
 
   const LoanCalculatorSheet({
     super.key,
     required this.initialPrice,
     required this.currency,
+    this.rates,
   });
 
   @override
@@ -20,6 +22,7 @@ class LoanCalculatorSheet extends StatefulWidget {
 }
 
 class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
+  static const _termPresets = [15, 20, 25, 30];
   late final TextEditingController _priceCtrl;
   double _downPct = 15;
   double _interest = 5.5;
@@ -49,12 +52,16 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
       annualInterestPercent: _interest,
       years: _years,
     );
+    final totalCost = (res.loanAmount + res.totalInterest).clamp(1, double.infinity);
+    final principalFrac = (res.loanAmount / totalCost).clamp(0.0, 1.0);
+    final principalPct = (principalFrac * 100).round();
+    final interestPct = 100 - principalPct;
 
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
-        top: 20,
+        top: 16,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       child: SingleChildScrollView(
@@ -62,6 +69,17 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: Colors.grey.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
             Text(
               l10n.tr('loanCalculator'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -74,6 +92,21 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(labelText: '${l10n.tr('price')} (THB)'),
               onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 14),
+            Text(l10n.tr('loanYearsPreset'), style: Theme.of(context).textTheme.labelMedium),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: _termPresets
+                  .map(
+                    (yr) => ChoiceChip(
+                      label: Text('$yr'),
+                      selected: _years == yr,
+                      onSelected: (_) => setState(() => _years = yr),
+                    ),
+                  )
+                  .toList(),
             ),
             const SizedBox(height: 14),
             Text('${l10n.tr('downPayment')}: ${_downPct.round()}%'),
@@ -105,9 +138,9 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.teal.withValues(alpha: 0.12),
+                color: AppTheme.teal.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.teal),
+                border: Border.all(color: AppTheme.teal.withValues(alpha: 0.45)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,12 +148,41 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
                   Text(l10n.tr('monthlyPayment')),
                   const SizedBox(height: 4),
                   Text(
-                    CurrencyFormatter.format(res.monthlyPayment, widget.currency),
+                    CurrencyFormatter.format(
+                      res.monthlyPayment,
+                      widget.currency,
+                      customRates: widget.rates,
+                    ),
                     key: const Key('monthly_payment_value'),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           color: AppTheme.teal,
                           fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('${l10n.tr('principal')} ($principalPct%)', style: Theme.of(context).textTheme.bodySmall),
+                Text('${l10n.tr('interest')} ($interestPct%)', style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: principalPct.clamp(1, 99),
+                    child: Container(height: 9, color: AppTheme.navy),
+                  ),
+                  Expanded(
+                    flex: interestPct.clamp(1, 99),
+                    child: Container(height: 9, color: const Color(0xFFF59E0B)),
                   ),
                 ],
               ),
@@ -131,14 +193,22 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
                 Expanded(
                   child: _StatTile(
                     label: l10n.tr('loanAmount'),
-                    value: CurrencyFormatter.format(res.loanAmount, widget.currency),
+                    value: CurrencyFormatter.format(
+                      res.loanAmount,
+                      widget.currency,
+                      customRates: widget.rates,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: _StatTile(
                     label: l10n.tr('totalInterest'),
-                    value: CurrencyFormatter.format(res.totalInterest, widget.currency),
+                    value: CurrencyFormatter.format(
+                      res.totalInterest,
+                      widget.currency,
+                      customRates: widget.rates,
+                    ),
                   ),
                 ),
               ],
@@ -168,7 +238,13 @@ class _StatTile extends StatelessWidget {
         children: [
           Text(label, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 2),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
         ],
       ),
     );

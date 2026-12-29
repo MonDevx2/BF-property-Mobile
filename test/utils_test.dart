@@ -3,16 +3,38 @@ import 'package:bfproperty/core/utils/currency_formatter.dart';
 import 'package:bfproperty/core/utils/loan_calculator.dart';
 import 'package:bfproperty/core/utils/thai_provinces.dart';
 import 'package:bfproperty/core/utils/validators.dart';
+import 'package:bfproperty/models/exchange_rates.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('CurrencyFormatter converts and formats THB/USD/CNY', () {
+  test('CurrencyFormatter converts and formats THB/USD/CNY with live rates', () {
     expect(CurrencyFormatter.format(3500000, 'THB'), '฿3,500,000');
-    expect(CurrencyFormatter.format(1000000, 'USD'), r'$29,000');
-    expect(CurrencyFormatter.format(1000000, 'CNY'), '¥210,000');
+    expect(CurrencyFormatter.format(1000000, 'USD'), r'$29,400');
+    expect(CurrencyFormatter.format(1000000, 'CNY'), '¥206,000');
+    expect(
+      CurrencyFormatter.format(
+        1000000,
+        'USD',
+        customRates: const {'THB': 1.0, 'USD': 0.03, 'CNY': 0.2},
+      ),
+      r'$30,000',
+    );
     expect(CurrencyFormatter.formatCompact(4500000, 'THB'), '฿4.50M');
     expect(CurrencyFormatter.convert(-10, 'THB'), 0);
+
+    final parsed = ExchangeRates.fromJson({
+      'base': 'THB',
+      'rates': {'THB': 1.0, 'USD': 0.029369, 'CNY': 0.196796},
+      'thb_per_unit': {'THB': 1.0, 'USD': 34.0495, 'CNY': 5.0814},
+      'source': 'open.er-api.com',
+      'is_live': true,
+      'updated_at': '2026-12-29T00:02:31Z',
+    });
+    expect(parsed.isLive, isTrue);
+    expect(parsed.source, 'open.er-api.com');
+    expect(parsed.rateLine('USD'), '1 USD = ฿34.05');
+    expect(parsed.rateLine('CNY'), '1 CNY = ฿5.08');
   });
 
   test('LoanCalculator computes PMT and handles 0% interest', () {

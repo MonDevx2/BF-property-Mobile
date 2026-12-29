@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/utils/thai_provinces.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/property_card.dart';
@@ -171,6 +172,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final filter = ref.watch(searchFilterProvider);
     final results = ref.watch(searchResultsProvider);
     final settings = ref.watch(settingsProvider);
+    final rates = ref.watch(currentRatesMapProvider);
     final user = ref.watch(authProvider).value;
     final favIds = (ref.watch(favoritesProvider).value ?? []).map((e) => e.id).toSet();
 
@@ -243,7 +245,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          if (results.value != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+              child: Row(
+                children: [
+                  Text(
+                    '${results.value!.meta.total} ${l10n.tr('resultsCount')}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
           Expanded(
             child: results.when(
               data: (pageData) {
@@ -259,6 +276,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     return PropertyCard(
                       property: prop,
                       currency: settings.currency,
+                      rates: rates,
                       isFavorite: favIds.contains(prop.id) || prop.isFavorite,
                       onTap: () => context.push('/property/${prop.slug}'),
                       onFavoriteTap: () async {

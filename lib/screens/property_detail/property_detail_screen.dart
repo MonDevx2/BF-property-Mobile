@@ -9,7 +9,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../models/exchange_rates.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/contact_owner_sheet.dart';
@@ -41,6 +43,8 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(propertyDetailProvider(widget.slugOrId));
     final settings = ref.watch(settingsProvider);
+    final fx = ref.watch(exchangeRatesProvider).value ?? ExchangeRates.fallback();
+    final rates = fx.rates;
     final user = ref.watch(authProvider).value;
     final favIds = (ref.watch(favoritesProvider).value ?? []).map((e) => e.id).toSet();
 
@@ -156,7 +160,10 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         IconButton(
                           icon: const Icon(Icons.share_outlined),
                           onPressed: () => SharePlus.instance.share(
-                            ShareParams(text: '${prop.name} - ${CurrencyFormatter.format(prop.price, settings.currency)}'),
+                            ShareParams(
+                              text:
+                                  '${prop.name} - ${CurrencyFormatter.format(prop.price, settings.currency, customRates: rates)}',
+                            ),
                           ),
                         ),
                       ],
@@ -177,12 +184,24 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      CurrencyFormatter.format(prop.price, settings.currency),
+                      CurrencyFormatter.format(prop.price, settings.currency, customRates: rates),
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.primary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                     ),
+                    if (settings.currency != 'THB') ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        '≈ ${CurrencyFormatter.format(prop.price, 'THB')} · ${fx.rateLine(settings.currency)}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppTheme.teal,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     Wrap(
                       spacing: 10,
@@ -313,6 +332,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                           builder: (_) => LoanCalculatorSheet(
                             initialPrice: detail.value!.price.toDouble(),
                             currency: settings.currency,
+                            rates: rates,
                           ),
                         ),
                       ),

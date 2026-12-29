@@ -7,6 +7,7 @@ import '../../models/inquiry_model.dart';
 import '../../models/property_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/core_providers.dart';
+import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/property_card.dart';
@@ -100,6 +101,7 @@ class MyListingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final user = ref.watch(authProvider).value;
     final settings = ref.watch(settingsProvider);
+    final rates = ref.watch(currentRatesMapProvider);
 
     if (user == null) {
       return Scaffold(
@@ -143,6 +145,7 @@ class MyListingsScreen extends ConsumerWidget {
                 return PropertyCard(
                   property: prop,
                   currency: settings.currency,
+                  rates: rates,
                   onTap: () => context.push('/property/${prop.slug}'),
                   footer: Wrap(
                     spacing: 8,
