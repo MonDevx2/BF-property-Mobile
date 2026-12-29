@@ -2,6 +2,10 @@
 
 Modernized Flutter 3.50 / Dart 3 real estate application connected directly to the **BF-property v2 Rust + PostgreSQL API** — no Firebase, no Facebook Login.
 
+- **คู่มือการใช้งานฉบับภาษาไทย (พร้อมภาพหน้าจอ)**: [docs/USER_MANUAL.md](docs/USER_MANUAL.md)
+
+<img src="docs/screenshots/mobile_home.png" alt="BF-property Mobile Preview" width="260" />
+
 ## Tech Stack
 
 - **Flutter 3.50 / Dart 3.14** (Sound Null Safety, Material 3)
