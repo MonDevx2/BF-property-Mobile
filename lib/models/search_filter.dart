@@ -17,6 +17,10 @@ class SearchFilter {
   final double? maxLat;
   final double? minLng;
   final double? maxLng;
+  final String? transitStation;
+  final double? centerLat;
+  final double? centerLng;
+  final double? radiusKm;
   final String sort;
   final int page;
   final int limit;
@@ -40,13 +44,22 @@ class SearchFilter {
     this.maxLat,
     this.minLng,
     this.maxLng,
+    this.transitStation,
+    this.centerLat,
+    this.centerLng,
+    this.radiusKm,
     this.sort = 'newest',
     this.page = 1,
     this.limit = 12,
   });
 
   bool get hasMapBounds =>
-      minLat != null || maxLat != null || minLng != null || maxLng != null;
+      minLat != null ||
+      maxLat != null ||
+      minLng != null ||
+      maxLng != null ||
+      (transitStation != null && transitStation!.isNotEmpty) ||
+      (centerLat != null && centerLng != null);
 
   Map<String, dynamic> toQueryParams() {
     final map = <String, dynamic>{
@@ -74,6 +87,12 @@ class SearchFilter {
     if (maxLat != null) map['max_lat'] = maxLat;
     if (minLng != null) map['min_lng'] = minLng;
     if (maxLng != null) map['max_lng'] = maxLng;
+    if (transitStation != null && transitStation!.trim().isNotEmpty) {
+      map['transit_station'] = transitStation!.trim();
+    }
+    if (centerLat != null) map['center_lat'] = centerLat;
+    if (centerLng != null) map['center_lng'] = centerLng;
+    if (radiusKm != null) map['radius_km'] = radiusKm;
     return map;
   }
 
@@ -99,6 +118,10 @@ class SearchFilter {
     double? maxLat,
     double? minLng,
     double? maxLng,
+    String? transitStation,
+    double? centerLat,
+    double? centerLng,
+    double? radiusKm,
     bool clearBounds = false,
     String? sort,
     int? page,
@@ -123,6 +146,10 @@ class SearchFilter {
       maxLat: clearBounds ? null : (maxLat ?? this.maxLat),
       minLng: clearBounds ? null : (minLng ?? this.minLng),
       maxLng: clearBounds ? null : (maxLng ?? this.maxLng),
+      transitStation: clearBounds ? null : (transitStation ?? this.transitStation),
+      centerLat: clearBounds ? null : (centerLat ?? this.centerLat),
+      centerLng: clearBounds ? null : (centerLng ?? this.centerLng),
+      radiusKm: clearBounds ? null : (radiusKm ?? this.radiusKm),
       sort: sort ?? this.sort,
       page: page ?? this.page,
       limit: limit ?? this.limit,

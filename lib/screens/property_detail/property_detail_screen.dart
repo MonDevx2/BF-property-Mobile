@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_config.dart';
@@ -12,6 +12,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/social_share.dart';
 import '../../models/exchange_rates.dart';
 import '../../models/growth_models.dart';
+import '../../models/property_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/core_providers.dart';
@@ -22,11 +23,22 @@ import '../../providers/settings_provider.dart';
 import '../../widgets/contact_owner_sheet.dart';
 import '../../widgets/loan_calculator_sheet.dart';
 import '../../widgets/property_card.dart';
+import '../../widgets/qr_code_view.dart';
 import '../../widgets/social_share_sheet.dart';
 
 final marketStatsProvider =
     FutureProvider.family<MarketStatsModel, String>((ref, slugOrId) {
   return ref.watch(growthRepositoryProvider).getMarketStats(slugOrId);
+});
+
+final priceHistoryProvider =
+    FutureProvider.family<List<PriceHistoryPoint>, String>((ref, slugOrId) {
+  return ref.watch(growthRepositoryProvider).getPriceHistory(slugOrId);
+});
+
+final similarPropertiesProvider =
+    FutureProvider.family<List<PropertyModel>, String>((ref, slugOrId) {
+  return ref.watch(growthRepositoryProvider).listSimilarProperties(slugOrId, limit: 4);
 });
 
 class PropertyDetailScreen extends ConsumerStatefulWidget {
@@ -43,6 +55,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
   bool _showInside = false;
   int _imgIndex = 0;
   int? _shareCountOverride;
+  String? _recordedPropId;
 
   @override
   void dispose() {
@@ -65,6 +78,14 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
       appBar: AppBar(title: Text(l10n.tr('appName'))),
       body: detail.when(
         data: (prop) {
+          if (_recordedPropId != prop.id) {
+            _recordedPropId = prop.id;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                ref.read(recentlyViewedProvider.notifier).record(prop);
+              }
+            });
+          }
           final outside = prop.outsideImages.isNotEmpty
               ? prop.outsideImages.map((e) => e.original).toList()
               : [if (prop.firstImage != null) prop.firstImage!];
@@ -223,6 +244,46 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                               return;
                             }
                             await ref.read(favoritesProvider.notifier).toggle(prop);
+                          },
+                        ),
+                        IconButton(
+                          tooltip: l10n.tr('brochureQr'),
+                          icon: const Icon(Icons.qr_code_2),
+                          onPressed: () {
+                            final shareUrl = AppConfig.propertyShareUrl(prop.slug);
+                            final brochureUrl = '$shareUrl/brochure';
+                            showModalBottomSheet<void>(
+                              context: context,
+                              showDragHandle: true,
+                              builder: (ctx) => SafeArea(
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        prop.name,
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      QrCodeView(data: shareUrl, size: 196),
+                                      const SizedBox(height: 8),
+                                      Text(l10n.tr('scanQrToOpen'), style: Theme.of(ctx).textTheme.bodySmall),
+                                      const SizedBox(height: 12),
+                                      FilledButton.icon(
+                                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                                        label: Text(l10n.tr('openWebBrochure')),
+                                        onPressed: () => launchUrl(
+                                          Uri.parse(brochureUrl),
+                                          mode: LaunchMode.externalApplication,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
                           },
                         ),
                         IconButton(
@@ -436,6 +497,12 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                       rates: rates,
                     ),
                     const SizedBox(height: 12),
+                    _PriceHistoryCard(
+                      slugOrId: prop.slug,
+                      currency: settings.currency,
+                      rates: rates,
+                    ),
+                    const SizedBox(height: 12),
                     Card(
                       child: ListTile(
                         leading: CircleAvatar(
@@ -450,6 +517,12 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.push('/agent/${prop.ownerId}'),
                       ),
+                    ),
+                    const SizedBox(height: 14),
+                    _SimilarPropertiesSection(
+                      slugOrId: prop.slug,
+                      currency: settings.currency,
+                      rates: rates,
                     ),
                   ],
                 ),
@@ -825,6 +898,260 @@ class _MarketBenchmarkCard extends ConsumerWidget {
               ],
             ),
           ),
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+}
+
+class _PriceHistoryCard extends ConsumerWidget {
+  final String slugOrId;
+  final String currency;
+  final Map<String, double> rates;
+
+  const _PriceHistoryCard({
+    required this.slugOrId,
+    required this.currency,
+    required this.rates,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final histAsync = ref.watch(priceHistoryProvider(slugOrId));
+
+    return histAsync.when(
+      data: (points) {
+        if (points.isEmpty) return const SizedBox.shrink();
+        final first = points.first.price;
+        final latest = points.last.price;
+        final delta = latest - first;
+        final pct = first > 0 ? ((delta / first) * 1000).round() / 10.0 : 0.0;
+        final lineColor = delta < 0
+            ? const Color(0xFF059669)
+            : delta > 0
+                ? const Color(0xFFD97706)
+                : AppTheme.navy;
+
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.show_chart, color: AppTheme.navy, size: 20),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.tr('priceHistory'),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    if (points.length > 1)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: lineColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${pct > 0 ? '+' : ''}${pct.toStringAsFixed(1)}%',
+                          style: TextStyle(color: lineColor, fontWeight: FontWeight.w700, fontSize: 11),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 92,
+                  width: double.infinity,
+                  child: CustomPaint(
+                    painter: _PriceLinePainter(
+                      prices: points.map((p) => p.price.toDouble()).toList(),
+                      color: lineColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final pt in points.reversed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            pt.note.isNotEmpty ? pt.note : '-',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        Text(
+                          CurrencyFormatter.format(pt.price.toDouble(), currency, customRates: rates),
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+}
+
+class _PriceLinePainter extends CustomPainter {
+  final List<double> prices;
+  final Color color;
+
+  _PriceLinePainter({required this.prices, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (prices.isEmpty) return;
+    final minP = prices.reduce((a, b) => a < b ? a : b);
+    final maxP = prices.reduce((a, b) => a > b ? a : b);
+    final range = (maxP - minP).abs() < 1 ? 1.0 : (maxP - minP);
+    const padX = 12.0;
+    const padY = 12.0;
+    final w = size.width - padX * 2;
+    final h = size.height - padY * 2;
+
+    final pts = <Offset>[];
+    for (var i = 0; i < prices.length; i++) {
+      final x = prices.length == 1 ? size.width / 2 : padX + (i / (prices.length - 1)) * w;
+      final y = padY + (1 - (prices[i] - minP) / range) * h;
+      pts.add(Offset(x, y));
+    }
+
+    final gridPaint = Paint()
+      ..color = Colors.grey.withValues(alpha: 0.25)
+      ..strokeWidth = 1;
+    canvas.drawLine(Offset(padX, size.height - padY), Offset(size.width - padX, size.height - padY), gridPaint);
+
+    if (pts.length > 1) {
+      final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+      for (var i = 1; i < pts.length; i++) {
+        path.lineTo(pts[i].dx, pts[i].dy);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..strokeWidth = 2.6
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+
+    final fillPaint = Paint()..color = Colors.white;
+    final ringPaint = Paint()
+      ..color = color
+      ..strokeWidth = 2.2
+      ..style = PaintingStyle.stroke;
+    for (final o in pts) {
+      canvas.drawCircle(o, 4.5, fillPaint);
+      canvas.drawCircle(o, 4.5, ringPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PriceLinePainter oldDelegate) =>
+      oldDelegate.prices != prices || oldDelegate.color != color;
+}
+
+class _SimilarPropertiesSection extends ConsumerWidget {
+  final String slugOrId;
+  final String currency;
+  final Map<String, double> rates;
+
+  const _SimilarPropertiesSection({
+    required this.slugOrId,
+    required this.currency,
+    required this.rates,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final simAsync = ref.watch(similarPropertiesProvider(slugOrId));
+
+    return simAsync.when(
+      data: (items) {
+        if (items.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.tr('similarProperties'),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 152,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, idx) {
+                  final p = items[idx];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => context.push('/property/${p.slug}'),
+                    child: Container(
+                      width: 210,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PropertyImage(
+                            url: p.firstImage ??
+                                (p.outsideImages.isNotEmpty ? p.outsideImages.first.thumbnail : ''),
+                            height: 86,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                                ),
+                                Text(
+                                  CurrencyFormatter.format(p.price.toDouble(), currency, customRates: rates),
+                                  style: const TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w700, fontSize: 12.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         );
       },
       loading: () => const SizedBox.shrink(),

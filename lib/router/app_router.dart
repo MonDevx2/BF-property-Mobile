@@ -18,6 +18,7 @@ import '../screens/chat/chat_conversation_screen.dart';
 import '../screens/chat/chat_rooms_screen.dart';
 import '../screens/compare/compare_screen.dart';
 import '../screens/contact/contact_screen.dart';
+import '../screens/crm/crm_screen.dart';
 import '../screens/favorites/favorites_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/inquiries/inquiries_screen.dart';
@@ -34,6 +35,7 @@ import '../screens/terms/terms_screen.dart';
 
 const _authRequiredPaths = {
   '/chat',
+  '/crm',
   '/inquiries',
   '/saved-searches',
   '/notifications',
@@ -93,6 +95,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           initialRoom: state.extra as ChatRoomSummary?,
         ),
       ),
+      GoRoute(path: '/crm', builder: (_, __) => const CrmScreen()),
       GoRoute(path: '/saved-searches', builder: (_, __) => const SavedSearchesScreen()),
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: '/inquiries', builder: (_, __) => const InquiriesScreen()),

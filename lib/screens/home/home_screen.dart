@@ -9,10 +9,12 @@ import '../../models/exchange_rates.dart';
 import '../../models/search_filter.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/core_providers.dart';
 import '../../providers/engagement_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../widgets/loan_calculator_sheet.dart';
 import '../../widgets/property_card.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -35,6 +37,8 @@ class HomeScreen extends ConsumerWidget {
     final recommended = ref.watch(recommendedPropertiesProvider);
     final favorites = ref.watch(favoritesProvider).value ?? [];
     final favIds = favorites.map((e) => e.id).toSet();
+    final recentItems = ref.watch(recentlyViewedProvider);
+    final bankRates = ref.watch(bankRatesProvider).value ?? const [];
 
     void openSearchWith(SearchFilter filter) {
       ref.read(searchFilterProvider.notifier).update(filter);
@@ -197,7 +201,103 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.calculate_outlined, size: 16, color: AppTheme.navy),
+                  label: Text(l10n.tr('financialSuite')),
+                  onPressed: () {
+                    showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => LoanCalculatorSheet(
+                        initialPrice: 4500000,
+                        currency: settings.currency,
+                        rates: rates,
+                        bankRates: bankRates,
+                      ),
+                    );
+                  },
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.train_outlined, size: 16, color: AppTheme.teal),
+                  label: Text(l10n.tr('transitSearch')),
+                  onPressed: () => openSearchWith(const SearchFilter(transitStation: 'BTS_E5', radiusKm: 1.5)),
+                ),
+                if (user != null)
+                  ActionChip(
+                    avatar: const Icon(Icons.work_outline, size: 16, color: Color(0xFF7C3AED)),
+                    label: Text(l10n.tr('agentCrm')),
+                    onPressed: () => context.push('/crm'),
+                  ),
+              ],
+            ),
+            if (recentItems.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    l10n.tr('recentlyViewed'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  TextButton(
+                    onPressed: () => ref.read(recentlyViewedProvider.notifier).clear(),
+                    child: Text(l10n.tr('clearHistory')),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: 102,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: recentItems.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final item = recentItems[i];
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => context.push('/property/${item.slug}'),
+                      child: Container(
+                        width: 220,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              item.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                            ),
+                            Text(
+                              [item.district, item.province].where((s) => s.isNotEmpty).join(', '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              CurrencyFormatter.format(item.price.toDouble(), settings.currency, customRates: rates),
+                              style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+            const SizedBox(height: 22),
             Text(
               l10n.tr('browseType'),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),

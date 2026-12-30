@@ -8,12 +8,12 @@
 [![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](pubspec.yaml)
 [![Riverpod](https://img.shields.io/badge/State-Riverpod%203-0f2d5c)](lib/providers)
 [![GoRouter](https://img.shields.io/badge/Router-GoRouter%2018-0d9488)](lib/router/app_router.dart)
-[![Tests](https://img.shields.io/badge/Tests-37%2F37%20Passing-16a34a)](#testing--builds)
+[![Tests](https://img.shields.io/badge/Tests-43%2F43%20Passing-16a34a)](#testing--builds)
 [![Security](https://img.shields.io/badge/MASVS-Hardened-059669)](#whats-new-in-v21)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Zero Firebase · Native email/password auth · Rich Real-Time Chat · Social Media Share & Agent Certificates · Configurable Bank Mortgage Rates · Market Benchmark · 360° Tour · Real-time THB/USD/CNY FX · LINE Seed Sans TH
+Zero Firebase · Native email/password auth · 4-Mode Financial Suite · Transit Radius & Map Clustering · QR Brochure · Price History & Verified Reviews · Agent CRM (.ics) · Rich Real-Time Chat · Real-time THB/USD/CNY FX · LINE Seed Sans TH
 
 [Preview](#preview) · [Documentation](#documentation) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Testing & Builds](#testing--builds)
 
@@ -72,14 +72,14 @@ BF-property-Mobile/
 │   ├── models/          # auth, chat, engagement, exchange_rates, growth, inquiry, paginated, property, search_filter, user
 │   ├── providers/       # auth, chat, core, exchange_rates, properties, settings
 │   ├── repositories/    # admin, alerts (push devices), auth, chat (rich/block/report), favorite, growth, inquiry, property, token_storage, user
-│   ├── router/          # app_router.dart (19 GoRoutes + 5-tab shell)
-│   ├── screens/         # onboarding, auth, home, search, property_detail, agent, chat, listing_form, my_listings, favorites, profile, settings, contact, terms
-│   └── widgets/         # property_card, loan_calculator_sheet, contact_owner_sheet
+│   ├── router/          # app_router.dart (25 GoRoutes + 5-tab shell)
+│   ├── screens/         # onboarding, auth, home, search, property_detail, agent, chat, crm, listing_form, my_listings, favorites, profile, settings, contact, terms
+│   └── widgets/         # property_card, loan_calculator_sheet (4-mode), qr_code_view, social_share_sheet, contact_owner_sheet
 ├── assets/
 │   ├── fonts/           # LINESeedSansTH-{Thin,Regular,Bold,ExtraBold,Black}.ttf + LICENSE.txt
 │   ├── icons/           # SVG icons
 │   └── images/          # Copyright-free vector illustrations
-├── test/                # models, providers, utils, widgets, security, chat, v2_3 tests (32 tests)
+├── test/                # models, providers, utils, widgets, security, chat, v2_3, v2_4, v2_5 tests (43 tests)
 ├── docs/                # Separated User Manual & Technical Docs (MD + TH PDFs + screenshots)
 └── pubspec.yaml · analysis_options.yaml · .env.example · LICENSE
 ```
@@ -91,7 +91,7 @@ BF-property-Mobile/
 ### Prerequisites
 
 - **Flutter 3.50+** / Dart 3.14+
-- Running **BF-property v2.3 PostgreSQL + Rust API** on port `8080`
+- Running **BF-property v2.5 PostgreSQL + Rust API** on port `8080`
 
 ### Run Locally
 
@@ -140,8 +140,16 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example
 flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 ```
 
-## What's New in v2.3 (Rich Chat Upgrades & Growth Suite)
+## What's New in v2.5 (Financial Suite, Transit Pro, QR/History & Agent CRM)
 
+- **4-Mode Financial Suite**: Expanded `LoanCalculatorSheet` with `SegmentedButton` modes: **Mortgage + Bank Rates**, **DSR Affordability**, **Land Transfer Fees & Tax** (0.01% stimulus cap ≤ 7M THB, 50/50 split, SBT vs Stamp Duty), and **Rental Yield & ROI**.
+- **Transit & Map Search Pro**: Curated Bangkok BTS/MRT/ARL/SRT station picker + radius chips, `CircleLayer` radius overlay, and zoom-aware grid marker clustering on `FlutterMap`.
+- **QR Brochure, Price History & Verified Reviews**: Pure-Dart **ISO/IEC 18004 QR Code** modal linking to `/properties/{slug}/brochure`, automatic **Price History** line chart (`CustomPainter`), **Similar Properties** carousel, **Recently Viewed** strip (`SharedPreferences`), and verified-interaction-only **Agent Reviews** on `/agent/:id`.
+- **Agent CRM (`/crm`, 25 total routes)**: Lead Pipeline CRUD with stage chips, Unified Viewing Calendar tab, and copyable RFC 5545 `.ics` export.
+
+## What's New in v2.4 & v2.3 (Social Share, Bank Rates, Rich Chat & Growth Suite)
+
+- **v2.4**: `SocialShareSheet` (5 platforms + share counter) and configurable **Thai Bank Mortgage Rates** (`BankInterestRate` chips + comparison table).
 - **Rich Real-Time Chat**: Collapsible in-chat message search (`?q=`), attachment sheet for **Image / Floor Plan upload** (`?category=chat`), **Location Pin sharing**, interactive **Viewing Appointment Cards** (Confirm/Decline live via WS `message_updated`), fullscreen image preview, **Block / Unblock** user, **Report User**, and blocked composer banner.
 - **Push Chat Alerts Toggle**: Settings switch registering/removing device endpoints via `GET/POST/DELETE /notifications/devices`.
 - **Agent Profile (`/agent/:id`)**: Public verified agent badge, agency, license no., bio, response rate, KPI stats, and property list reachable from Property Detail's clickable Agent Card.

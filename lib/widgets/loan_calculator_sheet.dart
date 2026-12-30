@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/currency_formatter.dart';
+import '../core/utils/financial_tools.dart';
 import '../core/utils/loan_calculator.dart';
 import '../models/growth_models.dart';
+
+enum _FinancialMode { mortgage, dsr, transfer, yield }
 
 class LoanCalculatorSheet extends StatefulWidget {
   final double initialPrice;
@@ -26,10 +29,20 @@ class LoanCalculatorSheet extends StatefulWidget {
 
 class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
   static const _termPresets = [15, 20, 25, 30];
+  _FinancialMode _mode = _FinancialMode.mortgage;
   late final TextEditingController _priceCtrl;
+  late final TextEditingController _incomeCtrl;
+  late final TextEditingController _debtCtrl;
+  late final TextEditingController _rentCtrl;
+  late final TextEditingController _appraisedCtrl;
   double _downPct = 15;
   double _interest = 5.5;
   int _years = 30;
+  double _dsrPercent = 40;
+  bool _useStampDuty = false;
+  bool _useGovStimulus = true;
+  bool _splitHalf = true;
+  double _vacancyRate = 8;
   String _selectedBankCode = 'CUSTOM';
   bool _usePromo = true;
   bool _showCompare = false;
@@ -37,9 +50,12 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
   @override
   void initState() {
     super.initState();
-    _priceCtrl = TextEditingController(
-      text: widget.initialPrice.round().toString(),
-    );
+    final p = widget.initialPrice > 0 ? widget.initialPrice : 3000000;
+    _priceCtrl = TextEditingController(text: p.round().toString());
+    _appraisedCtrl = TextEditingController(text: p.round().toString());
+    _incomeCtrl = TextEditingController(text: '85000');
+    _debtCtrl = TextEditingController(text: '10000');
+    _rentCtrl = TextEditingController(text: ((p * 0.005).round()).clamp(8000, 500000).toString());
     if (widget.bankRates.isNotEmpty) {
       _selectedBankCode = widget.bankRates.first.code;
       _interest = widget.bankRates.first.promoRate3y;
@@ -49,6 +65,10 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
   @override
   void dispose() {
     _priceCtrl.dispose();
+    _appraisedCtrl.dispose();
+    _incomeCtrl.dispose();
+    _debtCtrl.dispose();
+    _rentCtrl.dispose();
     super.dispose();
   }
 
@@ -77,6 +97,33 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
     final principalFrac = (res.loanAmount / totalCost).clamp(0.0, 1.0);
     final principalPct = (principalFrac * 100).round();
     final interestPct = 100 - principalPct;
+
+    final affordability = calculateAffordability(
+      monthlyIncome: double.tryParse(_incomeCtrl.text.trim()) ?? 0,
+      monthlyDebt: double.tryParse(_debtCtrl.text.trim()) ?? 0,
+      dsrPercent: _dsrPercent,
+      interestRatePercent: _interest,
+      years: _years,
+      downPaymentPercent: _downPct,
+    );
+    final transfer = calculateLandTransferFees(
+      salePrice: price,
+      appraisedValue: double.tryParse(_appraisedCtrl.text.trim()) ?? price,
+      loanAmount: res.loanAmount,
+      useStampDuty: _useStampDuty,
+      useGovStimulus: _useGovStimulus,
+      splitTransferHalf: _splitHalf,
+    );
+    final yieldRes = calculateRentalYield(
+      propertyPrice: price,
+      monthlyRent: double.tryParse(_rentCtrl.text.trim()) ?? 0,
+      annualCommonFee: 24000,
+      annualMaintenanceAndTax: 12000,
+      vacancyRatePercent: _vacancyRate,
+      downPaymentPercent: _downPct,
+      interestRatePercent: _interest,
+      years: _years,
+    );
 
     BankInterestRate? selectedBank;
     for (final b in widget.bankRates) {
@@ -127,6 +174,266 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
                     fontWeight: FontWeight.w700,
                   ),
             ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<_FinancialMode>(
+                key: const Key('financial_mode_selector'),
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: _FinancialMode.mortgage,
+                    label: Text(l10n.tr('finTabMortgage'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                  ButtonSegment(
+                    value: _FinancialMode.dsr,
+                    label: Text(l10n.tr('finTabDsr'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                  ButtonSegment(
+                    value: _FinancialMode.transfer,
+                    label: Text(l10n.tr('finTabTransfer'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                  ButtonSegment(
+                    value: _FinancialMode.yield,
+                    label: Text(l10n.tr('finTabYield'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+                selected: {_mode},
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+                ),
+                onSelectionChanged: (s) => setState(() => _mode = s.first),
+              ),
+            ),
+            if (_mode == _FinancialMode.dsr) ...[
+              const SizedBox(height: 14),
+              TextField(
+                controller: _incomeCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.tr('finMonthlyIncome')),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _debtCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.tr('finMonthlyDebt')),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+              Text('${l10n.tr('finDsrLimit')}: ${_dsrPercent.round()}%'),
+              Slider(
+                value: _dsrPercent,
+                min: 20,
+                max: 70,
+                divisions: 10,
+                onChanged: (v) => setState(() => _dsrPercent = v),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.teal.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppTheme.teal.withValues(alpha: 0.45)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.tr('finMaxPropertyPrice')),
+                    Text(
+                      CurrencyFormatter.format(
+                        affordability.maxPropertyPrice.toDouble(),
+                        widget.currency,
+                        customRates: widget.rates,
+                      ),
+                      key: const Key('dsr_max_price_value'),
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            color: AppTheme.teal,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatTile(
+                      label: l10n.tr('finMaxMonthly'),
+                      value: CurrencyFormatter.format(
+                        affordability.maxMonthlyPayment.toDouble(),
+                        widget.currency,
+                        customRates: widget.rates,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      label: l10n.tr('loanAmount'),
+                      value: CurrencyFormatter.format(
+                        affordability.maxLoanAmount.toDouble(),
+                        widget.currency,
+                        customRates: widget.rates,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (_mode == _FinancialMode.transfer) ...[
+              const SizedBox(height: 14),
+              TextField(
+                controller: _priceCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.tr('finSalePrice')),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _appraisedCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.tr('finAppraisedValue')),
+                onChanged: (_) => setState(() {}),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.tr('finGovStimulus'), style: const TextStyle(fontSize: 13)),
+                value: _useGovStimulus,
+                onChanged: (v) => setState(() => _useGovStimulus = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.tr('finSplitHalf'), style: const TextStyle(fontSize: 13)),
+                value: _splitHalf,
+                onChanged: (v) => setState(() => _splitHalf = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.tr('finStampDutyToggle'), style: const TextStyle(fontSize: 13)),
+                value: _useStampDuty,
+                onChanged: (v) => setState(() => _useStampDuty = v),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.navy.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      transfer.stimulusApplied
+                          ? l10n.tr('finStimulusApplied')
+                          : l10n.tr('finStandardRates'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: transfer.stimulusApplied ? const Color(0xFF059669) : Colors.grey.shade700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _StatTile(
+                            label: l10n.tr('finBuyerTotal'),
+                            value: CurrencyFormatter.format(
+                              transfer.buyerTotal.toDouble(),
+                              widget.currency,
+                              customRates: widget.rates,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _StatTile(
+                            label: l10n.tr('finSellerTotal'),
+                            value: CurrencyFormatter.format(
+                              transfer.sellerTaxAndFeeTotal.toDouble(),
+                              widget.currency,
+                              customRates: widget.rates,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (_mode == _FinancialMode.yield) ...[
+              const SizedBox(height: 14),
+              TextField(
+                controller: _priceCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: '${l10n.tr('price')} (THB)'),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _rentCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.tr('finMonthlyRent')),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 8),
+              Text('${l10n.tr('finVacancyRate')}: ${_vacancyRate.round()}%'),
+              Slider(
+                value: _vacancyRate,
+                min: 0,
+                max: 40,
+                divisions: 40,
+                onChanged: (v) => setState(() => _vacancyRate = v),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.teal.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.tr('finNetYield')),
+                    Text(
+                      '${yieldRes.netYieldPercent.toStringAsFixed(2)}% / yr',
+                      key: const Key('yield_net_pct_value'),
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            color: AppTheme.teal,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatTile(
+                      label: l10n.tr('finGrossYield'),
+                      value: '${yieldRes.grossYieldPercent.toStringAsFixed(2)}%',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      label: l10n.tr('finMonthlyCashFlow'),
+                      value: CurrencyFormatter.format(
+                        yieldRes.monthlyCashFlow.toDouble(),
+                        widget.currency,
+                        customRates: widget.rates,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else ...[
             if (widget.bankRates.isNotEmpty) ...[
               const SizedBox(height: 14),
               Row(
@@ -463,6 +770,7 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
                 ),
               ],
+            ],
             ],
           ],
         ),

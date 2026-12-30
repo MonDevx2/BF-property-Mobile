@@ -198,6 +198,13 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.work_outline),
+                    title: Text(l10n.tr('agentCrm')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/crm'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.bookmark_outline),
                     title: Text(l10n.tr('savedSearches')),
                     trailing: const Icon(Icons.chevron_right),

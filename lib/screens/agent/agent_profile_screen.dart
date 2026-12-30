@@ -18,6 +18,11 @@ final agentProfileProvider =
   return ref.watch(growthRepositoryProvider).getAgentProfile(id);
 });
 
+final agentReviewsProvider =
+    FutureProvider.family<AgentReviewsResponse, String>((ref, id) {
+  return ref.watch(growthRepositoryProvider).listAgentReviews(id);
+});
+
 class AgentProfileScreen extends ConsumerWidget {
   final String agentId;
 
@@ -128,6 +133,25 @@ class AgentProfileScreen extends ConsumerWidget {
                                       ),
                                     ),
                                   ),
+                                if (agent.reviewCount > 0)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFEF3C7),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '★ ${agent.avgRating.toStringAsFixed(1)} (${agent.reviewCount})',
+                                      style: const TextStyle(
+                                        color: Color(0xFF92400E),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                             if (agent.agencyName != null &&
@@ -207,12 +231,150 @@ class AgentProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 10),
+              _AgentReviewsSection(agentId: agentId),
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text(err.toString())),
       ),
+    );
+  }
+}
+
+class _AgentReviewsSection extends ConsumerStatefulWidget {
+  final String agentId;
+  const _AgentReviewsSection({required this.agentId});
+
+  @override
+  ConsumerState<_AgentReviewsSection> createState() => _AgentReviewsSectionState();
+}
+
+class _AgentReviewsSectionState extends ConsumerState<_AgentReviewsSection> {
+  final _commentCtrl = TextEditingController();
+  int _rating = 5;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _commentCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final reviewsAsync = ref.watch(agentReviewsProvider(widget.agentId));
+
+    return reviewsAsync.when(
+      data: (data) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${l10n.tr('agentReviews')} (${data.reviewCount})',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    data.reviewCount > 0 ? '★ ${data.avgRating.toStringAsFixed(1)}' : '—',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFD97706)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (data.canReview) ...[
+                Text(l10n.tr('writeReview'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                Row(
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      IconButton(
+                        icon: Icon(
+                          i <= _rating ? Icons.star : Icons.star_border,
+                          color: const Color(0xFFF59E0B),
+                        ),
+                        onPressed: () => setState(() => _rating = i),
+                      ),
+                  ],
+                ),
+                TextField(
+                  controller: _commentCtrl,
+                  maxLines: 2,
+                  decoration: InputDecoration(hintText: l10n.tr('reviewCommentHint')),
+                ),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: _submitting
+                      ? null
+                      : () async {
+                          setState(() => _submitting = true);
+                          try {
+                            await ref.read(growthRepositoryProvider).upsertAgentReview(
+                                  widget.agentId,
+                                  rating: _rating,
+                                  comment: _commentCtrl.text.trim(),
+                                );
+                            _commentCtrl.clear();
+                            ref.invalidate(agentReviewsProvider(widget.agentId));
+                            ref.invalidate(agentProfileProvider(widget.agentId));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(l10n.tr('reviewSaved'))),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _submitting = false);
+                          }
+                        },
+                  child: Text(l10n.tr('submitReview')),
+                ),
+                const Divider(height: 22),
+              ] else ...[
+                Text(
+                  l10n.tr('reviewLocked'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (data.items.isEmpty)
+                Text(l10n.tr('noReviewsYet'), style: Theme.of(context).textTheme.bodySmall)
+              else
+                for (final rev in data.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(rev.reviewerName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text('★ ${rev.rating}', style: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                        if (rev.isVerifiedInteraction)
+                          Text(
+                            '✓ ${l10n.tr('verifiedInteraction')}',
+                            style: const TextStyle(color: Color(0xFF059669), fontSize: 11, fontWeight: FontWeight.w600),
+                          ),
+                        if (rev.comment.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(rev.comment),
+                        ],
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
     );
   }
 }

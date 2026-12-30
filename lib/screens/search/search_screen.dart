@@ -8,6 +8,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/thai_provinces.dart';
+import '../../models/growth_models.dart';
 import '../../models/property_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/core_providers.dart';
@@ -28,6 +29,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _searchCtrl = TextEditingController();
   final _mapCtrl = MapController();
   bool _mapMode = false;
+  double _mapZoom = 6;
+  double _radiusKm = 3;
   PropertyModel? _selectedPin;
 
   @override
@@ -80,18 +83,46 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final bounds = _mapCtrl.camera.visibleBounds;
     final cur = ref.read(searchFilterProvider);
     ref.read(searchFilterProvider.notifier).update(
-          cur.copyWith(
-            minLat: bounds.south,
-            maxLat: bounds.north,
-            minLng: bounds.west,
-            maxLng: bounds.east,
-            page: 1,
-          ),
+          cur.copyWith(clearBounds: true).copyWith(
+                minLat: bounds.south,
+                maxLat: bounds.north,
+                minLng: bounds.west,
+                maxLng: bounds.east,
+                page: 1,
+              ),
         );
+  }
+
+  void _searchMapRadius() {
+    final center = _mapCtrl.camera.center;
+    final cur = ref.read(searchFilterProvider);
+    ref.read(searchFilterProvider.notifier).update(
+          cur.copyWith(clearBounds: true).copyWith(
+                centerLat: center.latitude,
+                centerLng: center.longitude,
+                radiusKm: _radiusKm,
+                page: 1,
+              ),
+        );
+  }
+
+  List<List<PropertyModel>> _clusterProperties(List<PropertyModel> items, double zoom) {
+    if (zoom >= 12) {
+      return items.map((p) => [p]).toList();
+    }
+    final cellDeg = zoom <= 6 ? 1.8 : zoom <= 8 ? 0.55 : zoom <= 10 ? 0.14 : 0.04;
+    final buckets = <String, List<PropertyModel>>{};
+    for (final p in items) {
+      final key = '${(p.latitude / cellDeg).floor()}:${(p.longitude / cellDeg).floor()}';
+      buckets.putIfAbsent(key, () => []).add(p);
+    }
+    return buckets.values.toList();
   }
 
   void _openFilterSheet() {
     final l10n = AppLocalizations.of(context);
+    final langCode = Localizations.localeOf(context).languageCode;
+    final stations = ref.read(transitStationsProvider).value ?? const <TransitStation>[];
     var draft = ref.read(searchFilterProvider);
     final minPriceCtrl = TextEditingController(text: draft.minPrice?.toString() ?? '');
     final maxPriceCtrl = TextEditingController(text: draft.maxPrice?.toString() ?? '');
@@ -155,6 +186,43 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     draft = draft.copyWith(province: v, clearProvince: v == null);
                   }),
                 ),
+                if (stations.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    initialValue: draft.transitStation,
+                    decoration: InputDecoration(labelText: l10n.tr('transitSearch')),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(l10n.tr('allStations'))),
+                      ...stations.map(
+                        (s) => DropdownMenuItem(
+                          value: s.code,
+                          child: Text('${s.localizedName(langCode)} (${s.lineName})'),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setModalState(() {
+                      draft = draft.copyWith(clearBounds: true).copyWith(
+                            transitStation: v,
+                            radiusKm: v != null ? (draft.radiusKm ?? 1.5) : null,
+                          );
+                    }),
+                  ),
+                  if (draft.transitStation != null) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      children: [0.5, 1.0, 1.5, 3.0, 5.0]
+                          .map(
+                            (r) => ChoiceChip(
+                              label: Text('$r km'),
+                              selected: (draft.radiusKm ?? 1.5) == r,
+                              onSelected: (_) => setModalState(() => draft = draft.copyWith(radiusKm: r)),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -346,21 +414,102 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: results.when(
               data: (pageData) {
                 if (_mapMode) {
-                  final center = pageData.data.isNotEmpty
-                      ? LatLng(pageData.data.first.latitude, pageData.data.first.longitude)
-                      : const LatLng(13.7563, 100.5018);
+                  final stations = ref.watch(transitStationsProvider).value ?? const <TransitStation>[];
+                  TransitStation? activeStation;
+                  if (filter.transitStation != null) {
+                    for (final s in stations) {
+                      if (s.code == filter.transitStation) {
+                        activeStation = s;
+                        break;
+                      }
+                    }
+                  }
+                  final center = activeStation != null
+                      ? LatLng(activeStation.latitude, activeStation.longitude)
+                      : (filter.centerLat != null && filter.centerLng != null)
+                          ? LatLng(filter.centerLat!, filter.centerLng!)
+                          : pageData.data.isNotEmpty
+                              ? LatLng(pageData.data.first.latitude, pageData.data.first.longitude)
+                              : const LatLng(13.7563, 100.5018);
+                  final clusters = _clusterProperties(pageData.data, _mapZoom);
+                  final circles = <CircleMarker>[];
+                  if (activeStation != null) {
+                    circles.add(
+                      CircleMarker(
+                        point: LatLng(activeStation.latitude, activeStation.longitude),
+                        radius: (filter.radiusKm ?? 1.5) * 1000,
+                        useRadiusInMeter: true,
+                        color: Color(activeStation.lineColorValue).withValues(alpha: 0.14),
+                        borderColor: Color(activeStation.lineColorValue),
+                        borderStrokeWidth: 2,
+                      ),
+                    );
+                  } else if (filter.centerLat != null && filter.centerLng != null) {
+                    circles.add(
+                      CircleMarker(
+                        point: LatLng(filter.centerLat!, filter.centerLng!),
+                        radius: (filter.radiusKm ?? 3.0) * 1000,
+                        useRadiusInMeter: true,
+                        color: AppTheme.navy.withValues(alpha: 0.14),
+                        borderColor: AppTheme.navy,
+                        borderStrokeWidth: 2,
+                      ),
+                    );
+                  }
+
                   return Stack(
                     children: [
                       FlutterMap(
                         mapController: _mapCtrl,
-                        options: MapOptions(initialCenter: center, initialZoom: 6),
+                        options: MapOptions(
+                          initialCenter: center,
+                          initialZoom: activeStation != null ? 14 : 6,
+                          onPositionChanged: (pos, _) {
+                            final nextZ = pos.zoom;
+                            if ((nextZ - _mapZoom).abs() >= 0.6) {
+                              setState(() => _mapZoom = nextZ);
+                            }
+                          },
+                        ),
                         children: [
                           TileLayer(
                             urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                             userAgentPackageName: 'com.housetoyou.bfproperty',
                           ),
+                          if (circles.isNotEmpty) CircleLayer(circles: circles),
                           MarkerLayer(
-                            markers: pageData.data.map((p) {
+                            markers: clusters.map((bucket) {
+                              final lat = bucket.fold<double>(0, (s, e) => s + e.latitude) / bucket.length;
+                              final lng = bucket.fold<double>(0, (s, e) => s + e.longitude) / bucket.length;
+                              if (bucket.length > 1) {
+                                return Marker(
+                                  point: LatLng(lat, lng),
+                                  width: 40,
+                                  height: 40,
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      _mapCtrl.move(LatLng(lat, lng), (_mapZoom + 3).clamp(6, 15));
+                                    },
+                                    child: Container(
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.navy,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 3),
+                                      ),
+                                      child: Text(
+                                        '${bucket.length}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                              final p = bucket.first;
                               final label = CurrencyFormatter.formatCompact(
                                 p.price,
                                 settings.currency,
@@ -395,15 +544,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ],
                       ),
                       Positioned(
-                        top: 12,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: FilledButton.icon(
-                            icon: const Icon(Icons.search, size: 16),
-                            label: Text(l10n.tr('searchThisArea')),
-                            onPressed: _searchMapArea,
-                          ),
+                        top: 10,
+                        left: 10,
+                        right: 10,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            FilledButton.icon(
+                              icon: const Icon(Icons.search, size: 15),
+                              label: Text(l10n.tr('searchThisArea')),
+                              onPressed: _searchMapArea,
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.radar, size: 15, color: AppTheme.teal),
+                              label: Text('${l10n.tr('radiusSearch')} ${_radiusKm.toStringAsFixed(0)} km'),
+                              onPressed: _searchMapRadius,
+                            ),
+                            DropdownButton<double>(
+                              value: _radiusKm,
+                              dropdownColor: Colors.white,
+                              items: const [1.0, 2.0, 3.0, 5.0, 10.0]
+                                  .map((r) => DropdownMenuItem(value: r, child: Text('${r.toInt()} km')))
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) setState(() => _radiusKm = v);
+                              },
+                            ),
+                          ],
                         ),
                       ),
                       if (_selectedPin != null)

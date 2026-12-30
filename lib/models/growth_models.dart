@@ -12,6 +12,8 @@ class AgentSummary {
   final int listingCount;
   final int verifiedListings;
   final int totalViews;
+  final double avgRating;
+  final int reviewCount;
   final String memberSince;
 
   const AgentSummary({
@@ -26,6 +28,8 @@ class AgentSummary {
     this.listingCount = 0,
     this.verifiedListings = 0,
     this.totalViews = 0,
+    this.avgRating = 0.0,
+    this.reviewCount = 0,
     this.memberSince = '',
   });
 
@@ -42,6 +46,8 @@ class AgentSummary {
       listingCount: (json['listing_count'] as num?)?.toInt() ?? 0,
       verifiedListings: (json['verified_listings'] as num?)?.toInt() ?? 0,
       totalViews: (json['total_views'] as num?)?.toInt() ?? 0,
+      avgRating: (json['avg_rating'] as num?)?.toDouble() ?? 0.0,
+      reviewCount: (json['review_count'] as num?)?.toInt() ?? 0,
       memberSince: json['member_since'] as String? ?? '',
     );
   }
@@ -292,4 +298,232 @@ class BankInterestRate {
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
     );
   }
+}
+
+class TransitStation {
+  final String code;
+  final String line;
+  final String lineName;
+  final String lineColor;
+  final String nameTh;
+  final String nameEn;
+  final double latitude;
+  final double longitude;
+
+  const TransitStation({
+    required this.code,
+    required this.line,
+    required this.lineName,
+    required this.lineColor,
+    required this.nameTh,
+    required this.nameEn,
+    required this.latitude,
+    required this.longitude,
+  });
+
+  String localizedName(String langCode) => langCode == 'th' ? nameTh : nameEn;
+
+  int get lineColorValue {
+    final cleaned = lineColor.trim().replaceFirst('#', '');
+    if (cleaned.length == 6 && RegExp(r'^[0-9A-Fa-f]{6}$').hasMatch(cleaned)) {
+      return int.parse('FF$cleaned', radix: 16);
+    }
+    return 0xFF14428A;
+  }
+
+  factory TransitStation.fromJson(Map<String, dynamic> json) => TransitStation(
+        code: json['code'] as String? ?? '',
+        line: json['line'] as String? ?? '',
+        lineName: json['line_name'] as String? ?? '',
+        lineColor: json['line_color'] as String? ?? '#14428A',
+        nameTh: json['name_th'] as String? ?? '',
+        nameEn: json['name_en'] as String? ?? '',
+        latitude: (json['latitude'] as num?)?.toDouble() ?? 13.7563,
+        longitude: (json['longitude'] as num?)?.toDouble() ?? 100.5018,
+      );
+}
+
+class AgentReview {
+  final String id;
+  final String agentId;
+  final String reviewerId;
+  final String reviewerName;
+  final String? reviewerPhotoUrl;
+  final String? propertyId;
+  final String? propertyName;
+  final int rating;
+  final String comment;
+  final bool isVerifiedInteraction;
+  final String updatedAt;
+
+  const AgentReview({
+    required this.id,
+    required this.agentId,
+    required this.reviewerId,
+    required this.reviewerName,
+    this.reviewerPhotoUrl,
+    this.propertyId,
+    this.propertyName,
+    required this.rating,
+    this.comment = '',
+    this.isVerifiedInteraction = true,
+    this.updatedAt = '',
+  });
+
+  factory AgentReview.fromJson(Map<String, dynamic> json) => AgentReview(
+        id: json['id'] as String? ?? '',
+        agentId: json['agent_id'] as String? ?? '',
+        reviewerId: json['reviewer_id'] as String? ?? '',
+        reviewerName: json['reviewer_name'] as String? ?? '',
+        reviewerPhotoUrl: json['reviewer_photo_url'] as String?,
+        propertyId: json['property_id'] as String?,
+        propertyName: json['property_name'] as String?,
+        rating: (json['rating'] as num?)?.toInt() ?? 5,
+        comment: json['comment'] as String? ?? '',
+        isVerifiedInteraction: json['is_verified_interaction'] as bool? ?? true,
+        updatedAt: json['updated_at'] as String? ?? '',
+      );
+}
+
+class AgentReviewsResponse {
+  final String agentId;
+  final double avgRating;
+  final int reviewCount;
+  final bool canReview;
+  final List<AgentReview> items;
+
+  const AgentReviewsResponse({
+    required this.agentId,
+    required this.avgRating,
+    required this.reviewCount,
+    required this.canReview,
+    this.items = const [],
+  });
+
+  factory AgentReviewsResponse.fromJson(Map<String, dynamic> json) => AgentReviewsResponse(
+        agentId: json['agent_id'] as String? ?? '',
+        avgRating: (json['avg_rating'] as num?)?.toDouble() ?? 0.0,
+        reviewCount: (json['review_count'] as num?)?.toInt() ?? 0,
+        canReview: json['can_review'] as bool? ?? false,
+        items: (json['items'] as List<dynamic>? ?? const [])
+            .map((e) => AgentReview.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+class PriceHistoryPoint {
+  final String id;
+  final String propertyId;
+  final int price;
+  final String note;
+  final String recordedAt;
+
+  const PriceHistoryPoint({
+    required this.id,
+    required this.propertyId,
+    required this.price,
+    this.note = '',
+    this.recordedAt = '',
+  });
+
+  factory PriceHistoryPoint.fromJson(Map<String, dynamic> json) => PriceHistoryPoint(
+        id: json['id'] as String? ?? '',
+        propertyId: json['property_id'] as String? ?? '',
+        price: (json['price'] as num?)?.toInt() ?? 0,
+        note: json['note'] as String? ?? '',
+        recordedAt: json['recorded_at'] as String? ?? '',
+      );
+}
+
+class AgentLead {
+  final String id;
+  final String ownerId;
+  final String? propertyId;
+  final String? propertyName;
+  final String? propertySlug;
+  final String contactName;
+  final String contactPhone;
+  final String contactEmail;
+  final String stage;
+  final int? budget;
+  final String notes;
+  final String? nextFollowUp;
+
+  const AgentLead({
+    required this.id,
+    required this.ownerId,
+    this.propertyId,
+    this.propertyName,
+    this.propertySlug,
+    required this.contactName,
+    this.contactPhone = '',
+    this.contactEmail = '',
+    this.stage = 'new',
+    this.budget,
+    this.notes = '',
+    this.nextFollowUp,
+  });
+
+  AgentLead copyWith({String? stage}) => AgentLead(
+        id: id,
+        ownerId: ownerId,
+        propertyId: propertyId,
+        propertyName: propertyName,
+        propertySlug: propertySlug,
+        contactName: contactName,
+        contactPhone: contactPhone,
+        contactEmail: contactEmail,
+        stage: stage ?? this.stage,
+        budget: budget,
+        notes: notes,
+        nextFollowUp: nextFollowUp,
+      );
+
+  factory AgentLead.fromJson(Map<String, dynamic> json) => AgentLead(
+        id: json['id'] as String? ?? '',
+        ownerId: json['owner_id'] as String? ?? '',
+        propertyId: json['property_id'] as String?,
+        propertyName: json['property_name'] as String?,
+        propertySlug: json['property_slug'] as String?,
+        contactName: json['contact_name'] as String? ?? '',
+        contactPhone: json['contact_phone'] as String? ?? '',
+        contactEmail: json['contact_email'] as String? ?? '',
+        stage: json['stage'] as String? ?? 'new',
+        budget: (json['budget'] as num?)?.toInt(),
+        notes: json['notes'] as String? ?? '',
+        nextFollowUp: json['next_follow_up'] as String?,
+      );
+}
+
+class CalendarEventItem {
+  final String id;
+  final String source;
+  final String title;
+  final String date;
+  final String timeLabel;
+  final String status;
+  final String counterpartyName;
+  final String note;
+
+  const CalendarEventItem({
+    required this.id,
+    required this.source,
+    required this.title,
+    required this.date,
+    required this.timeLabel,
+    required this.status,
+    required this.counterpartyName,
+    this.note = '',
+  });
+
+  factory CalendarEventItem.fromJson(Map<String, dynamic> json) => CalendarEventItem(
+        id: json['id'] as String? ?? '',
+        source: json['source'] as String? ?? '',
+        title: json['title'] as String? ?? '',
+        date: json['date'] as String? ?? '',
+        timeLabel: json['time_label'] as String? ?? '',
+        status: json['status'] as String? ?? '',
+        counterpartyName: json['counterparty_name'] as String? ?? '',
+        note: json['note'] as String? ?? '',
+      );
 }

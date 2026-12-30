@@ -205,3 +205,28 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
   - `lib/screens/admin/admin_screen.dart`: ขยายเป็น 5 แท็บ เพิ่มแท็บ `Bank Rates` สำหรับ toggle `isActive` และ dialog แก้ไขอัตราดอกเบี้ย
 - **l10n & Tests (`test/v2_4_test.dart`)**: เพิ่ม key parity ครบ `en`/`th`/`zh` และเพิ่ม 5 unit/widget tests ใหม่
 - **ผลทดสอบล่าสุด v2.4**: `flutter analyze --no-fatal-infos` **0 errors, 0 warnings** · `flutter test` **37/37 passed** · `flutter build web --dart-define=API_BASE_URL=http://localhost:8090` **clean (Wasm dry run succeeded)**
+
+
+---
+
+## v2.5 Technical Architecture Additions
+
+### 1. New Modules & Utilities
+- `lib/core/utils/financial_tools.dart`: Pure-Dart calculators (`calculateMortgagePayment`, `calculateAffordability`, `calculateLandTransferFees`, `calculateRentalYield`) matching Web formulas.
+- `lib/core/utils/qr_matrix.dart` & `lib/widgets/qr_code_view.dart`: Pure-Dart ISO/IEC 18004 QR encoder (ECC-L Versions 1–10 Mask 0, exact `0x77c4` format info LSB/MSB bit placement) + `CustomPainter` widget.
+- `lib/screens/crm/crm_screen.dart`: Owner-scoped Lead Pipeline CRUD (6 stage chips, Add Lead dialog, stage dropdown, delete) + Unified Viewing Calendar tab + copyable RFC 5545 `.ics` export.
+- `lib/models/growth_models.dart`: Added `avgRating`/`reviewCount` to `AgentSummary` plus `TransitStation`, `AgentReview`, `AgentReviewsResponse`, `PriceHistoryPoint`, `AgentLead`, and `CalendarEventItem`.
+- `lib/models/search_filter.dart`: Added `transitStation`, `centerLat`, `centerLng`, `radiusKm` serialization.
+- `lib/providers/core_providers.dart`: Added `transitStationsProvider` and `recentlyViewedProvider` (`SharedPreferences`, max 8 items).
+
+### 2. Updated Screens & Routing (25 GoRoutes)
+- Added auth-guarded route **`/crm`** (`lib/router/app_router.dart` → **25 total routes**).
+- `loan_calculator_sheet.dart`: Full-width 4-mode `SegmentedButton` (`mortgage`, `dsr`, `transfer`, `yield`) with `showSelectedIcon: false` and compact padding so all 4 segments fit cleanly without horizontal clipping.
+- `search_screen.dart`: 43-station BTS/MRT/ARL/SRT picker + radius chips, `CircleLayer` radius overlay, and zoom-aware grid clustering on `FlutterMap`.
+- `property_detail_screen.dart`: `priceHistoryProvider` (`CustomPainter` line chart), `similarPropertiesProvider`, `recentlyViewedProvider.notifier.record`, and QR Brochure modal launching `/properties/{slug}/brochure`.
+- `agent_profile_screen.dart`: Verified-interaction-only `AgentReviewsSection` with interactive 1–5★ review composer when `canReview` is true.
+
+### 3. Verified Test & Build Totals (v2.5)
+- `flutter analyze --no-fatal-infos`: **0 errors, 0 warnings**.
+- `flutter test`: **43/43 passed** (including `test/v2_5_test.dart` covering financial formulas, QR format info bits, model JSON/filter serialization, and 4-mode `LoanCalculatorSheet` widget switching).
+- `flutter build web --dart-define=API_BASE_URL=http://localhost:8090`: exit 0 (`✓ Built build/web`).

@@ -104,6 +104,11 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
             icon: const Icon(Icons.forum_outlined),
             onPressed: () => context.push('/inquiries'),
           ),
+          IconButton(
+            tooltip: l10n.tr('agentCrm'),
+            icon: const Icon(Icons.work_outline),
+            onPressed: () => context.push('/crm'),
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
