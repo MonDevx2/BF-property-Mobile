@@ -62,63 +62,124 @@ class HomeScreen extends ConsumerWidget {
 
     final currSym = CurrencyFormatter.symbols[settings.currency] ?? '฿';
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pillFill = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+    final pillBorder = isDark ? const Color(0xFF2D3E5E) : const Color(0xFFE2E8F0);
+    final iconColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final chatUnread = ref.watch(chatRoomsProvider).value?.totalUnread ?? 0;
+    final notifUnread = ref.watch(notificationsProvider).value?.unreadCount ?? 0;
+
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 62,
+        titleSpacing: 14,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE8EDF5),
+          ),
+        ),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 30,
-              height: 30,
+              width: 32,
+              height: 32,
               decoration: BoxDecoration(
-                color: AppTheme.navy,
-                borderRadius: BorderRadius.circular(8),
+                gradient: const LinearGradient(
+                  colors: [AppTheme.navy, AppTheme.teal],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.navy.withValues(alpha: 0.22),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: const Icon(Icons.apartment, color: Colors.white, size: 18),
             ),
-            const SizedBox(width: 8),
-            Text(
-              l10n.tr('appName'),
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 18),
+            const SizedBox(width: 9),
+            Flexible(
+              child: Text(
+                l10n.tr('appName'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                  color: isDark ? Colors.white : AppTheme.navy,
+                  fontSize: 17,
+                ),
+              ),
             ),
           ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: ActionChip(
-              avatar: const Icon(Icons.currency_exchange, size: 15, color: AppTheme.teal),
-              label: Text(
-                '$currSym ${settings.currency}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          Material(
+            color: pillFill,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _showCurrencySheet(context, ref),
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: pillBorder),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.currency_exchange, size: 14, color: AppTheme.teal),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$currSym ${settings.currency}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: iconColor,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _showCurrencySheet(context, ref),
             ),
           ),
-          IconButton(
+          const SizedBox(width: 6),
+          _AppBarIconPill(
             tooltip: l10n.tr('chat'),
-            icon: Badge(
-              isLabelVisible: (ref.watch(chatRoomsProvider).value?.totalUnread ?? 0) > 0,
-              label: Text('${ref.watch(chatRoomsProvider).value?.totalUnread ?? 0}'),
-              child: const Icon(Icons.chat_bubble_outline),
-            ),
-            onPressed: () => context.push(user == null ? '/signin' : '/chat'),
+            fill: pillFill,
+            border: pillBorder,
+            badgeCount: chatUnread,
+            icon: Icon(Icons.chat_bubble_outline_rounded, size: 18, color: iconColor),
+            onTap: () => context.push(user == null ? '/signin' : '/chat'),
           ),
-          IconButton(
+          const SizedBox(width: 6),
+          _AppBarIconPill(
             tooltip: l10n.tr('notifications'),
-            icon: Badge(
-              isLabelVisible: (ref.watch(notificationsProvider).value?.unreadCount ?? 0) > 0,
-              label: Text('${ref.watch(notificationsProvider).value?.unreadCount ?? 0}'),
-              child: const Icon(Icons.notifications_outlined),
-            ),
-            onPressed: () => context.push(user == null ? '/signin' : '/notifications'),
+            fill: pillFill,
+            border: pillBorder,
+            badgeCount: notifUnread,
+            icon: Icon(Icons.notifications_outlined, size: 19, color: iconColor),
+            onTap: () => context.push(user == null ? '/signin' : '/notifications'),
           ),
-          IconButton(
+          const SizedBox(width: 6),
+          _AppBarIconPill(
             tooltip: l10n.tr('settings'),
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.push('/settings'),
+            fill: pillFill,
+            border: pillBorder,
+            badgeCount: 0,
+            icon: Icon(Icons.settings_outlined, size: 19, color: iconColor),
+            onTap: () => context.push('/settings'),
           ),
+          const SizedBox(width: 12),
         ],
       ),
       body: RefreshIndicator(
@@ -556,6 +617,53 @@ class _CurrencySheetState extends ConsumerState<_CurrencySheet> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppBarIconPill extends StatelessWidget {
+  final String tooltip;
+  final Color fill;
+  final Color border;
+  final int badgeCount;
+  final Widget icon;
+  final VoidCallback onTap;
+
+  const _AppBarIconPill({
+    required this.tooltip,
+    required this.fill,
+    required this.border,
+    required this.badgeCount,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: fill,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: border),
+            ),
+            child: Badge(
+              isLabelVisible: badgeCount > 0,
+              label: Text(badgeCount > 9 ? '9+' : '$badgeCount'),
+              child: icon,
+            ),
+          ),
         ),
       ),
     );

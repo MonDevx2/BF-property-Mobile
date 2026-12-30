@@ -3,6 +3,7 @@ import 'package:bfproperty/core/utils/financial_tools.dart';
 import 'package:bfproperty/core/utils/qr_matrix.dart';
 import 'package:bfproperty/models/growth_models.dart';
 import 'package:bfproperty/models/search_filter.dart';
+import 'package:bfproperty/widgets/bf_bottom_nav_bar.dart';
 import 'package:bfproperty/widgets/loan_calculator_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -208,5 +209,29 @@ void main() {
     await tester.tap(find.text('Yield'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('yield_net_pct_value')), findsOneWidget);
+  });
+
+  testWidgets('BfBottomNavBar renders 5 tabs and triggers onTap callback', (tester) async {
+    int tapped = -1;
+    await tester.pumpWidget(
+      _wrap(
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: BfBottomNavBar(
+            currentIndex: 0,
+            onTap: (idx) => tapped = idx,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (var i = 0; i < 5; i++) {
+      expect(find.byKey(Key('bottom_nav_tab_$i')), findsOneWidget);
+    }
+
+    await tester.tap(find.byKey(const Key('bottom_nav_tab_3')));
+    await tester.pumpAndSettle();
+    expect(tapped, 3);
   });
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/l10n/app_localizations.dart';
 import '../models/chat_models.dart';
 import '../models/property_model.dart';
 import '../providers/auth_provider.dart';
@@ -32,6 +31,7 @@ import '../screens/property_detail/property_detail_screen.dart';
 import '../screens/search/search_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/terms/terms_screen.dart';
+import '../widgets/bf_bottom_nav_bar.dart';
 
 const _authRequiredPaths = {
   '/chat',
@@ -126,42 +126,14 @@ class _MainShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (idx) => navigationShell.goBranch(
+      bottomNavigationBar: BfBottomNavBar(
+        currentIndex: navigationShell.currentIndex,
+        onTap: (idx) => navigationShell.goBranch(
           idx,
           initialLocation: idx == navigationShell.currentIndex,
         ),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: l10n.tr('home'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.search_outlined),
-            selectedIcon: const Icon(Icons.search),
-            label: l10n.tr('search'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.favorite_outline),
-            selectedIcon: const Icon(Icons.favorite),
-            label: l10n.tr('favorites'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.home_work_outlined),
-            selectedIcon: const Icon(Icons.home_work),
-            label: l10n.tr('myListings'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: l10n.tr('profile'),
-          ),
-        ],
       ),
     );
   }
