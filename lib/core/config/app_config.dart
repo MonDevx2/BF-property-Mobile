@@ -48,7 +48,7 @@ class AppConfig {
       }
       final parts = rel.split('/');
       if (parts.length != 2 ||
-          !RegExp(r'^(outside|inside|avatars|seed)$').hasMatch(parts[0]) ||
+          !RegExp(r'^(outside|inside|avatars|seed|chat)$').hasMatch(parts[0]) ||
           !RegExp(r'^[a-zA-Z0-9._-]+$').hasMatch(parts[1])) {
         return '';
       }
@@ -65,5 +65,17 @@ class AppConfig {
       return trimmed;
     }
     return '';
+  }
+
+  static bool isSafeExternalHttps(String? url) {
+    if (url == null) return false;
+    final trimmed = url.trim();
+    if (trimmed.isEmpty || trimmed.length > 500) return false;
+    if (RegExp(r'[\x00-\x20<>"\\]').hasMatch(trimmed)) return false;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.scheme != 'https') return false;
+    if (uri.host.isEmpty || !uri.host.contains('.')) return false;
+    if (uri.userInfo.isNotEmpty) return false;
+    return true;
   }
 }

@@ -8,6 +8,7 @@ import '../models/property_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../screens/admin/admin_screen.dart';
+import '../screens/agent/agent_profile_screen.dart';
 import '../screens/alerts/notifications_screen.dart';
 import '../screens/alerts/saved_searches_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
@@ -69,6 +70,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/property/:slug',
         builder: (_, state) => PropertyDetailScreen(
           slugOrId: state.pathParameters['slug'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/agent/:id',
+        builder: (_, state) => AgentProfileScreen(
+          agentId: state.pathParameters['id'] ?? '',
         ),
       ),
       GoRoute(

@@ -170,3 +170,20 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 - **Tests (`test/chat_test.dart`)**: ตรวจ `AppConfig.apiWsUrl`, JSON parsing, i18n parity ครบ 12 keys (`en`/`th`/`zh`), และ widget test ของ `ChatRoomsScreen`
 - **ผลทดสอบล่าสุด v2.2**: `flutter analyze --no-fatal-infos` **0 errors, 0 warnings** · `flutter test` **28/28 passed** · `flutter build web` **ผ่านสมบูรณ์ (Wasm dry run passed)**
 
+---
+
+## 10. Rich Chat Upgrades, Agent Profile, Market Benchmark & 360° Tour (v2.3)
+
+- **URL Safety (`lib/core/config/app_config.dart`)**: อนุญาตหมวด `chat` ใน `/uploads/` regex ของ `resolveImageUrl()` และเพิ่ม `isSafeExternalHttps(String? url)` (บังคับ `https://`, ไม่มี `userInfo`, ไม่มี control chars)
+- **Models & Repositories**:
+  - `lib/models/growth_models.dart` (`AgentSummary`, `AgentProfileStats`, `AgentProfileResponse`, `MarketStatsModel`, `PriceEstimateModel`, `PushSubscriptionModel`)
+  - ขยาย `PropertyModel` (`isFeatured`, `featuredUntil`, `virtualTourUrl`, `videoTourUrl`), `UserModel` (`bio`, `agencyName`, `licenseNo`, `isVerifiedAgent`, `responseRate`), `ChatRoomSummary` (`isBlockedByMe`, `isBlockedByCounterpart`), `ChatMessageModel` (`messageType`, `metadata`)
+  - เพิ่ม `lib/repositories/growth_repository.dart` (`growthRepositoryProvider`), ขยาย `ChatRepository` (`q`, `messageType`/`metadata`, `uploadChatImage`, `updateViewingCardStatus`, `blockUser`, `unblockUser`, `reportRoom`), ขยาย `AlertsRepository` (`listPushDevices`, `registerPushDevice`, `deletePushDevice`)
+- **Providers, Routes & UI**:
+  - `ChatRoomsNotifier`: รองรับ WS `message_updated` / `notification` และ `setCounterpartBlocked()`
+  - เพิ่ม route **`/agent/:id`** (`AgentProfileScreen`) ใน `app_router.dart` (รวม **24 routes**)
+  - อัปเกรด `ChatConversationScreen` (search bar, attachment bottom sheet, interactive viewing cards, fullscreen image `InteractiveViewer`, overflow block/report menu), `PropertyDetailScreen` (`_VirtualTourButton`, `_VirtualTourSheet`, `_MarketBenchmarkCard`, clickable Agent Card), `PropertyCard` (gold `★ Featured` pill), และ `SettingsScreen` (Push Alerts device toggle)
+- **l10n & Tests (`test/v2_3_test.dart`)**: ขยาย key ครบ parity ทั้ง `en`, `th`, `zh` พร้อม tests ตรวจ `AppConfig.isSafeExternalHttps`, model deserialization และ widget badge `Featured`
+- **ผลทดสอบล่าสุด v2.3**: `flutter analyze --no-fatal-infos` **0 errors, 0 warnings** · `flutter test` **32/32 passed** · `flutter build web --dart-define=API_BASE_URL=http://localhost:8090` **ผ่านสมบูรณ์ (Wasm dry run succeeded)**
+
+

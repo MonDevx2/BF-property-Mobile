@@ -13,6 +13,8 @@ class ChatRoomSummary {
   final String? counterpartAvatar;
   final String counterpartRole;
   final bool counterpartOnline;
+  final bool isBlockedByMe;
+  final bool isBlockedByCounterpart;
   final String lastMessagePreview;
   final String lastMessageAt;
   final int unreadCount;
@@ -33,11 +35,15 @@ class ChatRoomSummary {
     this.counterpartAvatar,
     required this.counterpartRole,
     required this.counterpartOnline,
+    this.isBlockedByMe = false,
+    this.isBlockedByCounterpart = false,
     required this.lastMessagePreview,
     required this.lastMessageAt,
     required this.unreadCount,
     required this.createdAt,
   });
+
+  bool get isBlocked => isBlockedByMe || isBlockedByCounterpart;
 
   factory ChatRoomSummary.fromJson(Map<String, dynamic> json) {
     return ChatRoomSummary(
@@ -55,6 +61,8 @@ class ChatRoomSummary {
       counterpartAvatar: json['counterpart_avatar'] as String?,
       counterpartRole: json['counterpart_role'] as String? ?? 'seller',
       counterpartOnline: json['counterpart_online'] as bool? ?? false,
+      isBlockedByMe: json['is_blocked_by_me'] as bool? ?? false,
+      isBlockedByCounterpart: json['is_blocked_by_counterpart'] as bool? ?? false,
       lastMessagePreview: json['last_message_preview'] as String? ?? '',
       lastMessageAt: json['last_message_at'] as String? ?? '',
       unreadCount: (json['unread_count'] as num?)?.toInt() ?? 0,
@@ -64,6 +72,8 @@ class ChatRoomSummary {
 
   ChatRoomSummary copyWith({
     bool? counterpartOnline,
+    bool? isBlockedByMe,
+    bool? isBlockedByCounterpart,
     String? lastMessagePreview,
     String? lastMessageAt,
     int? unreadCount,
@@ -83,6 +93,8 @@ class ChatRoomSummary {
       counterpartAvatar: counterpartAvatar,
       counterpartRole: counterpartRole,
       counterpartOnline: counterpartOnline ?? this.counterpartOnline,
+      isBlockedByMe: isBlockedByMe ?? this.isBlockedByMe,
+      isBlockedByCounterpart: isBlockedByCounterpart ?? this.isBlockedByCounterpart,
       lastMessagePreview: lastMessagePreview ?? this.lastMessagePreview,
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
       unreadCount: unreadCount ?? this.unreadCount,
@@ -96,7 +108,9 @@ class ChatMessageModel {
   final String roomId;
   final String senderId;
   final String senderName;
+  final String messageType;
   final String body;
+  final Map<String, dynamic> metadata;
   final String? readAt;
   final String createdAt;
 
@@ -105,30 +119,41 @@ class ChatMessageModel {
     required this.roomId,
     required this.senderId,
     required this.senderName,
+    this.messageType = 'text',
     required this.body,
+    this.metadata = const {},
     this.readAt,
     required this.createdAt,
   });
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
+    final rawMeta = json['metadata'];
     return ChatMessageModel(
       id: json['id'] as String? ?? '',
       roomId: json['room_id'] as String? ?? '',
       senderId: json['sender_id'] as String? ?? '',
       senderName: json['sender_name'] as String? ?? '',
+      messageType: json['message_type'] as String? ?? 'text',
       body: json['body'] as String? ?? '',
+      metadata: rawMeta is Map ? Map<String, dynamic>.from(rawMeta) : const {},
       readAt: json['read_at'] as String?,
       createdAt: json['created_at'] as String? ?? '',
     );
   }
 
-  ChatMessageModel copyWith({String? readAt}) {
+  ChatMessageModel copyWith({
+    String? readAt,
+    String? messageType,
+    Map<String, dynamic>? metadata,
+  }) {
     return ChatMessageModel(
       id: id,
       roomId: roomId,
       senderId: senderId,
       senderName: senderName,
+      messageType: messageType ?? this.messageType,
       body: body,
+      metadata: metadata ?? this.metadata,
       readAt: readAt ?? this.readAt,
       createdAt: createdAt,
     );

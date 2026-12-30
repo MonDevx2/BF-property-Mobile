@@ -7,6 +7,7 @@ import '../repositories/alerts_repository.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/chat_repository.dart';
 import '../repositories/favorite_repository.dart';
+import '../repositories/growth_repository.dart';
 import '../repositories/inquiry_repository.dart';
 import '../repositories/property_repository.dart';
 import '../repositories/token_storage.dart';
@@ -57,4 +58,8 @@ final adminRepositoryProvider = Provider<AdminRepository>(
 
 final chatRepositoryProvider = Provider<ChatRepository>(
   (ref) => ChatRepository(ref.watch(apiClientProvider)),
+);
+
+final growthRepositoryProvider = Provider<GrowthRepository>(
+  (ref) => GrowthRepository(ref.watch(apiClientProvider)),
 );

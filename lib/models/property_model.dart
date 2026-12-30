@@ -48,6 +48,10 @@ class PropertyModel {
   final int? rentDeposit;
   final int? minLeaseMonths;
   final bool isVerified;
+  final bool isFeatured;
+  final String? featuredUntil;
+  final String? virtualTourUrl;
+  final String? videoTourUrl;
   final int? lastPrice;
   final double propertySize;
   final double pricePerUnit;
@@ -93,6 +97,10 @@ class PropertyModel {
     this.rentDeposit,
     this.minLeaseMonths,
     this.isVerified = false,
+    this.isFeatured = false,
+    this.featuredUntil,
+    this.virtualTourUrl,
+    this.videoTourUrl,
     this.lastPrice,
     required this.propertySize,
     required this.pricePerUnit,
@@ -143,6 +151,10 @@ class PropertyModel {
       rentDeposit: (json['rent_deposit'] as num?)?.toInt(),
       minLeaseMonths: (json['min_lease_months'] as num?)?.toInt(),
       isVerified: json['is_verified'] as bool? ?? false,
+      isFeatured: json['is_featured'] as bool? ?? false,
+      featuredUntil: json['featured_until'] as String?,
+      virtualTourUrl: json['virtual_tour_url'] as String?,
+      videoTourUrl: json['video_tour_url'] as String?,
       lastPrice: (json['last_price'] as num?)?.toInt(),
       propertySize: (json['property_size'] as num?)?.toDouble() ?? 0.0,
       pricePerUnit: (json['price_per_unit'] as num?)?.toDouble() ?? 0.0,
@@ -222,10 +234,12 @@ class PropertyModel {
         'nearby_places': nearbyPlaces.map((e) => e.toJson()).toList(),
         'outside_images': outsideImages.map((e) => e.toJson()).toList(),
         'inside_images': insideImages.map((e) => e.toJson()).toList(),
+        'virtual_tour_url': virtualTourUrl,
+        'video_tour_url': videoTourUrl,
         'contact_email': contactEmail.isEmpty ? null : contactEmail,
       };
 
-  PropertyModel copyWith({bool? isFavorite, int? status, bool? isVerified}) {
+  PropertyModel copyWith({bool? isFavorite, int? status, bool? isVerified, bool? isFeatured}) {
     return PropertyModel(
       id: id,
       ownerId: ownerId,
@@ -240,6 +254,10 @@ class PropertyModel {
       rentDeposit: rentDeposit,
       minLeaseMonths: minLeaseMonths,
       isVerified: isVerified ?? this.isVerified,
+      isFeatured: isFeatured ?? this.isFeatured,
+      featuredUntil: featuredUntil,
+      virtualTourUrl: virtualTourUrl,
+      videoTourUrl: videoTourUrl,
       lastPrice: lastPrice,
       propertySize: propertySize,
       pricePerUnit: pricePerUnit,

@@ -6,10 +6,12 @@ import 'package:latlong2/latlong.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/exchange_rates.dart';
+import '../../models/growth_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/core_providers.dart';
@@ -20,6 +22,11 @@ import '../../providers/settings_provider.dart';
 import '../../widgets/contact_owner_sheet.dart';
 import '../../widgets/loan_calculator_sheet.dart';
 import '../../widgets/property_card.dart';
+
+final marketStatsProvider =
+    FutureProvider.family<MarketStatsModel, String>((ref, slugOrId) {
+  return ref.watch(growthRepositoryProvider).getMarketStats(slugOrId);
+});
 
 class PropertyDetailScreen extends ConsumerStatefulWidget {
   final String slugOrId;
@@ -148,6 +155,11 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                           backgroundColor: prop.isRent ? AppTheme.teal : statusColorFor(prop.status),
                         ),
                         Chip(label: Text(l10n.propertyTypeLabel(prop.propertyType))),
+                        if (prop.isFeatured)
+                          Chip(
+                            label: Text('★ ${l10n.tr('featured')}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                            backgroundColor: const Color(0xFFD97706),
+                          ),
                         if (prop.isVerified)
                           Chip(
                             label: Text('✓ ${l10n.tr('verified')}', style: const TextStyle(color: Colors.white, fontSize: 12)),
@@ -371,6 +383,36 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    _VirtualTourButton(
+                      title: prop.name,
+                      images: [...outside, ...inside],
+                      virtualTourUrl: prop.virtualTourUrl,
+                      videoTourUrl: prop.videoTourUrl,
+                    ),
+                    const SizedBox(height: 12),
+                    _MarketBenchmarkCard(
+                      slugOrId: prop.slug,
+                      propertyType: prop.propertyType,
+                      currency: settings.currency,
+                      rates: rates,
+                    ),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: AppTheme.navy.withValues(alpha: 0.12),
+                          child: Text(
+                            prop.ownerName.isNotEmpty ? prop.ownerName[0].toUpperCase() : 'A',
+                            style: const TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        title: Text(prop.ownerName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text(l10n.tr('agentProfile')),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push('/agent/${prop.ownerId}'),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -488,6 +530,266 @@ class _DetailTile extends StatelessWidget {
           Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       ),
+    );
+  }
+}
+
+class _VirtualTourButton extends StatelessWidget {
+  final String title;
+  final List<String> images;
+  final String? virtualTourUrl;
+  final String? videoTourUrl;
+
+  const _VirtualTourButton({
+    required this.title,
+    required this.images,
+    this.virtualTourUrl,
+    this.videoTourUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final safeTour = AppConfig.isSafeExternalHttps(virtualTourUrl)
+        ? virtualTourUrl!.trim()
+        : AppConfig.isSafeExternalHttps(videoTourUrl)
+            ? videoTourUrl!.trim()
+            : null;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.threesixty, color: AppTheme.navy),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.tr('virtualTour360'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  icon: const Icon(Icons.rotate_right, size: 18),
+                  label: Text(l10n.tr('virtualTour360')),
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => _VirtualTourSheet(title: title, images: images),
+                  ),
+                ),
+                if (safeTour != null)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: Text(l10n.tr('openTourLink')),
+                    onPressed: () => launchUrl(
+                      Uri.parse(safeTour),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VirtualTourSheet extends StatefulWidget {
+  final String title;
+  final List<String> images;
+
+  const _VirtualTourSheet({required this.title, required this.images});
+
+  @override
+  State<_VirtualTourSheet> createState() => _VirtualTourSheetState();
+}
+
+class _VirtualTourSheetState extends State<_VirtualTourSheet> {
+  double _offset = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final url = widget.images.isNotEmpty ? widget.images.first : null;
+    final alignX = ((_offset % 200) / 100) - 1.0;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${l10n.tr('virtualTour360')} · ${widget.title}',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onHorizontalDragUpdate: (d) {
+                setState(() => _offset = (_offset - d.delta.dx * 0.45) % 200);
+              },
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  height: 240,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Transform.scale(
+                        scale: 1.5,
+                        alignment: Alignment(alignX.clamp(-1.0, 1.0), 0),
+                        child: PropertyImage(url: url, height: 240),
+                      ),
+                      Positioned(
+                        bottom: 10,
+                        left: 16,
+                        right: 16,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            l10n.tr('dragToPan'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontSize: 12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MarketBenchmarkCard extends ConsumerWidget {
+  final String slugOrId;
+  final int propertyType;
+  final String currency;
+  final Map<String, double> rates;
+
+  const _MarketBenchmarkCard({
+    required this.slugOrId,
+    required this.propertyType,
+    required this.currency,
+    required this.rates,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final statsAsync = ref.watch(marketStatsProvider(slugOrId));
+    final unit = l10n.sizeUnit(propertyType);
+
+    return statsAsync.when(
+      data: (stats) {
+        final isBelow = stats.pricePosition == 'below_market';
+        final isAbove = stats.pricePosition == 'above_market';
+        final badgeColor = isBelow
+            ? const Color(0xFF059669)
+            : isAbove
+                ? const Color(0xFFD97706)
+                : const Color(0xFF2563EB);
+        final posLabel = isBelow
+            ? l10n.tr('belowMarket')
+            : isAbove
+                ? l10n.tr('aboveMarket')
+                : l10n.tr('fairMarket');
+        final sign = stats.diffPercentVsArea > 0 ? '+' : '';
+        final minUnit = stats.areaAvgPerUnit * 0.7;
+        final maxUnit = stats.areaAvgPerUnit * 1.3;
+        final ratio = ((stats.propertyPricePerUnit - minUnit) / (maxUnit - minUnit).clamp(1, double.infinity)).clamp(0.0, 1.0);
+
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.analytics_outlined, color: AppTheme.navy),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.tr('marketBenchmark'),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: badgeColor,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$posLabel ($sign${stats.diffPercentVsArea.toStringAsFixed(1)}%)',
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(999),
+                  color: badgeColor,
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.tr('areaAvg'), style: Theme.of(context).textTheme.bodySmall),
+                        Text(
+                          '${CurrencyFormatter.format(stats.areaAvgPerUnit, currency, customRates: rates)}/$unit',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(l10n.tr('fairRange'), style: Theme.of(context).textTheme.bodySmall),
+                        Text(
+                          '${CurrencyFormatter.format(stats.estimatedMinPrice, currency, customRates: rates)} – ${CurrencyFormatter.format(stats.estimatedMaxPrice, currency, customRates: rates)}',
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
     );
   }
 }

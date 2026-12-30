@@ -117,6 +117,8 @@ class ChatRoomsNotifier extends AsyncNotifier<ChatRoomsPayload> {
         final isCurrent = _activeRoomId == roomId;
         final fromOther = msg.senderId != currentUserId;
         _applyMessagePreview(roomId, msg, incrementUnread: fromOther && !isCurrent);
+      } else if (type == 'message_updated' && decoded['message'] is Map<String, dynamic>) {
+        // Forwarded via _eventCtrl for open conversation screen to update bubble in-place.
       } else if (type == 'presence' && decoded['user_id'] is String) {
         final uid = decoded['user_id'] as String;
         final online = decoded['online'] as bool? ?? false;
@@ -139,7 +141,8 @@ class ChatRoomsNotifier extends AsyncNotifier<ChatRoomsPayload> {
       unawaited(refresh());
       return;
     }
-    final preview = msg.body.length > 120 ? msg.body.substring(0, 120) : msg.body;
+    final rawPreview = msg.body.isNotEmpty ? msg.body : '[${msg.messageType}]';
+    final preview = rawPreview.length > 120 ? rawPreview.substring(0, 120) : rawPreview;
     final updated = List<ChatRoomSummary>.from(cur.rooms);
     final old = updated[idx];
     updated[idx] = old.copyWith(
@@ -150,6 +153,15 @@ class ChatRoomsNotifier extends AsyncNotifier<ChatRoomsPayload> {
     updated.sort((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt));
     final total = updated.fold<int>(0, (sum, r) => sum + r.unreadCount);
     state = AsyncData(cur.copyWith(rooms: updated, totalUnread: total));
+  }
+
+  void setCounterpartBlocked(String userId, bool blockedByMe) {
+    final cur = state.value;
+    if (cur == null) return;
+    final updated = cur.rooms
+        .map((r) => r.counterpartId == userId ? r.copyWith(isBlockedByMe: blockedByMe) : r)
+        .toList();
+    state = AsyncData(cur.copyWith(rooms: updated));
   }
 
   void _applyPresence(String userId, bool online) {

@@ -146,6 +146,11 @@ class PropertyCard extends StatelessWidget {
                         color: Colors.black.withValues(alpha: 0.62),
                         text: l10n.propertyTypeLabel(property.propertyType),
                       ),
+                      if (property.isFeatured)
+                        _Pill(
+                          color: const Color(0xFFD97706),
+                          text: '★ ${l10n.tr('featured')}',
+                        ),
                       if (property.isVerified)
                         _Pill(
                           color: const Color(0xFF059669),
