@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import '../../repositories/token_storage.dart';
@@ -39,7 +41,20 @@ class ApiException implements Exception {
 class ApiClient {
   final Dio dio;
   final TokenStorage tokenStorage;
-  bool _isRefreshing = false;
+  Completer<String?>? _refreshCompleter;
+
+  static bool isSameApiOrigin(RequestOptions options) {
+    final base = Uri.tryParse(AppConfig.apiBaseUrl);
+    final reqUri = Uri.tryParse(options.path);
+    if (reqUri == null || !reqUri.hasScheme) {
+      // Relative path uses Dio baseUrl (same origin).
+      return true;
+    }
+    if (base == null) return false;
+    return reqUri.scheme == base.scheme &&
+        reqUri.host == base.host &&
+        reqUri.port == base.port;
+  }
 
   ApiClient({
     required this.tokenStorage,
@@ -56,9 +71,11 @@ class ApiClient {
     this.dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await tokenStorage.readAccessToken();
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+          if (isSameApiOrigin(options)) {
+            final token = await tokenStorage.readAccessToken();
+            if (token != null && token.isNotEmpty) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
           }
           handler.next(options);
         },
@@ -67,31 +84,16 @@ class ApiClient {
           final isAuthPath = req.path.contains('/auth/login') ||
               req.path.contains('/auth/register') ||
               req.path.contains('/auth/refresh');
-          if (err.response?.statusCode == 401 && !isAuthPath && !_isRefreshing) {
-            final refreshToken = await tokenStorage.readRefreshToken();
-            if (refreshToken != null && refreshToken.isNotEmpty) {
-              _isRefreshing = true;
+          if (err.response?.statusCode == 401 && !isAuthPath && isSameApiOrigin(req)) {
+            final newAccess = await _refreshAccessToken();
+            if (newAccess != null && newAccess.isNotEmpty) {
+              req.headers['Authorization'] = 'Bearer $newAccess';
               try {
-                final refreshDio = Dio(BaseOptions(baseUrl: AppConfig.apiV1Url));
-                final resp = await refreshDio.post(
-                  '/auth/refresh',
-                  data: {'refresh_token': refreshToken},
-                );
-                final payload = resp.data['data'] as Map<String, dynamic>;
-                final newAccess = payload['access_token'] as String;
-                final newRefresh = payload['refresh_token'] as String;
-                await tokenStorage.saveTokens(
-                  accessToken: newAccess,
-                  refreshToken: newRefresh,
-                );
-                req.headers['Authorization'] = 'Bearer $newAccess';
                 final retry = await this.dio.fetch(req);
                 handler.resolve(retry);
                 return;
               } catch (_) {
-                await tokenStorage.clear();
-              } finally {
-                _isRefreshing = false;
+                // Fall through to original error handler
               }
             }
           }
@@ -99,5 +101,46 @@ class ApiClient {
         },
       ),
     );
+  }
+
+  Future<String?> _refreshAccessToken() async {
+    if (_refreshCompleter != null) {
+      return _refreshCompleter!.future;
+    }
+    final refreshToken = await tokenStorage.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      return null;
+    }
+
+    final completer = Completer<String?>();
+    _refreshCompleter = completer;
+    try {
+      final refreshDio = Dio(
+        BaseOptions(
+          baseUrl: AppConfig.apiV1Url,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 12),
+        ),
+      );
+      final resp = await refreshDio.post(
+        '/auth/refresh',
+        data: {'refresh_token': refreshToken},
+      );
+      final payload = resp.data['data'] as Map<String, dynamic>;
+      final newAccess = payload['access_token'] as String;
+      final newRefresh = payload['refresh_token'] as String;
+      await tokenStorage.saveTokens(
+        accessToken: newAccess,
+        refreshToken: newRefresh,
+      );
+      completer.complete(newAccess);
+      return newAccess;
+    } catch (_) {
+      await tokenStorage.clear();
+      completer.complete(null);
+      return null;
+    } finally {
+      _refreshCompleter = null;
+    }
   }
 }

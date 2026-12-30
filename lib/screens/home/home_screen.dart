@@ -8,6 +8,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../models/exchange_rates.dart';
 import '../../models/search_filter.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/engagement_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -89,6 +90,15 @@ class HomeScreen extends ConsumerWidget {
               visualDensity: VisualDensity.compact,
               onPressed: () => _showCurrencySheet(context, ref),
             ),
+          ),
+          IconButton(
+            tooltip: l10n.tr('notifications'),
+            icon: Badge(
+              isLabelVisible: (ref.watch(notificationsProvider).value?.unreadCount ?? 0) > 0,
+              label: Text('${ref.watch(notificationsProvider).value?.unreadCount ?? 0}'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: () => context.push(user == null ? '/signin' : '/notifications'),
           ),
           IconButton(
             tooltip: l10n.tr('settings'),

@@ -138,3 +138,21 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 - **`master`**: Release หลักของ BF-property Mobile v2 (Merge จาก `feat/flutter-v2-full-features`)
 - **`v1-legacy` (tag)**: Snapshot สำรองโค้ด Flutter รุ่นเก่า
 - **Asset Policy**: ลบโฟลเดอร์ `screenshot/` เก่า (2021) ออกหมดแล้ว และแทนที่ `assets/images/type-*.jpg` ทั้งหมดด้วยภาพประกอบเวกเตอร์ไร้ลิขสิทธิ์ 100%
+
+
+---
+
+## 8. รายละเอียดทางเทคนิคเพิ่มเติมในเวอร์ชัน v2.1
+
+- **New Models**: `lib/models/engagement_models.dart` (`SavedSearchModel`, `AppNotificationModel`, `NotificationsPayload`, `OwnerAnalyticsModel`, `AdminOverviewModel`, `AdminPropertyModel`, `AdminReportModel`, `AdminUserModel`) + ขยาย `PropertyModel` (`listingIntent`, `rentDeposit`, `minLeaseMonths`, `isVerified`, `lastPrice`), `UserModel` (`emailVerifiedAt`, `isEmailVerified`, `isAdmin`), `InquiryModel` (`preferredDate`, `preferredTime`, `appointmentStatus`, `InquiryReplyModel`), และ `SearchFilter` (`listingIntent`, `verifiedOnly`, `minLat/maxLat/minLng/maxLng`).
+- **New Repositories & Providers**: `alerts_repository.dart`, `admin_repository.dart`, `engagement_providers.dart` (`compareProvider`, `notificationsProvider`, `savedSearchesProvider`, `ownerAnalyticsProvider`).
+- **New GoRouter Routes**: `/compare`, `/saved-searches`, `/notifications`, `/inquiries`, `/admin` (รวมเป็น 21 routes).
+- **CI Workflow**: `.github/workflows/ci.yml` รัน `flutter pub get`, `flutter analyze --no-fatal-infos`, และ `flutter test`.
+- **ผลทดสอบล่าสุด v2.1**: `flutter analyze --no-fatal-infos` **0 errors / 0 warnings**, `flutter test` **24/24 passed** (รวม `test/security_test.dart`), `flutter build web` **ผ่านสมบูรณ์ (Wasm dry run passed)**.
+
+### 8.1 Security Hardening (OWASP MASVS)
+- **Android Network & Backup**: เพิ่ม `android/app/src/main/res/xml/network_security_config.xml` (อนุญาต HTTP เฉพาะ `localhost`, `127.0.0.1`, `10.0.2.2`), ตั้ง `usesCleartextTraffic="false"` และ `allowBackup="false"` ใน `AndroidManifest.xml`
+- **Secure Storage (`flutter_secure_storage` v11)**: เปิด `AndroidOptions(resetOnError: true, migrateWithBackup: false)` และ `IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device, synchronizable: false)`
+- **API Client (`lib/core/network/api_client.dart`)**: เพิ่ม `isSameApiOrigin()` ป้องกัน Bearer token รั่วไปโดเมนอื่น และใช้ `Completer<String?>` deduplicate การ refresh token เมื่อเกิด 401 พร้อมกันหลาย request
+- **URL & Route Guards**: `AppConfig.resolveImageUrl()` บล็อก `javascript:`, `data:`, `file:`, `vbscript:`, path traversal และ HTTP ภายนอก; GoRouter เพิ่ม `redirect` ป้องกันหน้า `/inquiries`, `/saved-searches`, `/notifications`, `/edit-profile`, `/change-password`, `/listing-form` (ต้องล็อกอิน) และ `/admin` (เฉพาะ `role == 'admin'`)
+- **Change Password**: ออกจากระบบและพาไป `/signin` อัตโนมัติหลังเปลี่ยนรหัสผ่านสำเร็จ (สอดคล้องกับการ revoke session ฝั่ง Backend)

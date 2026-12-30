@@ -42,8 +42,13 @@ class PropertyModel {
   final String? projectName;
   final String? building;
   final int propertyType;
+  final String listingIntent;
   final int status;
   final int price;
+  final int? rentDeposit;
+  final int? minLeaseMonths;
+  final bool isVerified;
+  final int? lastPrice;
   final double propertySize;
   final double pricePerUnit;
   final int familySize;
@@ -82,8 +87,13 @@ class PropertyModel {
     this.projectName,
     this.building,
     required this.propertyType,
+    this.listingIntent = 'sale',
     required this.status,
     required this.price,
+    this.rentDeposit,
+    this.minLeaseMonths,
+    this.isVerified = false,
+    this.lastPrice,
     required this.propertySize,
     required this.pricePerUnit,
     required this.familySize,
@@ -115,6 +125,9 @@ class PropertyModel {
     required this.updatedAt,
   });
 
+  bool get isRent => listingIntent == 'rent';
+  bool get hasPriceDrop => lastPrice != null && lastPrice! > price;
+
   factory PropertyModel.fromJson(Map<String, dynamic> json) {
     return PropertyModel(
       id: json['id'] as String? ?? '',
@@ -124,8 +137,13 @@ class PropertyModel {
       projectName: json['project_name'] as String?,
       building: json['building'] as String?,
       propertyType: (json['property_type'] as num?)?.toInt() ?? 1,
+      listingIntent: json['listing_intent'] as String? ?? 'sale',
       status: (json['status'] as num?)?.toInt() ?? 1,
       price: (json['price'] as num?)?.toInt() ?? 0,
+      rentDeposit: (json['rent_deposit'] as num?)?.toInt(),
+      minLeaseMonths: (json['min_lease_months'] as num?)?.toInt(),
+      isVerified: json['is_verified'] as bool? ?? false,
+      lastPrice: (json['last_price'] as num?)?.toInt(),
       propertySize: (json['property_size'] as num?)?.toDouble() ?? 0.0,
       pricePerUnit: (json['price_per_unit'] as num?)?.toDouble() ?? 0.0,
       familySize: (json['family_size'] as num?)?.toInt() ?? 1,
@@ -178,8 +196,11 @@ class PropertyModel {
         'project_name': projectName,
         'building': building,
         'property_type': propertyType,
+        'listing_intent': listingIntent,
         'status': status,
         'price': price,
+        'rent_deposit': rentDeposit,
+        'min_lease_months': minLeaseMonths,
         'property_size': propertySize,
         'family_size': familySize,
         'bedrooms': bedrooms,
@@ -204,7 +225,7 @@ class PropertyModel {
         'contact_email': contactEmail.isEmpty ? null : contactEmail,
       };
 
-  PropertyModel copyWith({bool? isFavorite, int? status}) {
+  PropertyModel copyWith({bool? isFavorite, int? status, bool? isVerified}) {
     return PropertyModel(
       id: id,
       ownerId: ownerId,
@@ -213,8 +234,13 @@ class PropertyModel {
       projectName: projectName,
       building: building,
       propertyType: propertyType,
+      listingIntent: listingIntent,
       status: status ?? this.status,
       price: price,
+      rentDeposit: rentDeposit,
+      minLeaseMonths: minLeaseMonths,
+      isVerified: isVerified ?? this.isVerified,
+      lastPrice: lastPrice,
       propertySize: propertySize,
       pricePerUnit: pricePerUnit,
       familySize: familySize,

@@ -7,6 +7,7 @@ class UserModel {
   final int? gender;
   final String? birthday;
   final String role;
+  final String? emailVerifiedAt;
   final String? lastSignInAt;
   final String createdAt;
   final List<String> favoriteIds;
@@ -20,10 +21,14 @@ class UserModel {
     this.gender,
     this.birthday,
     this.role = 'user',
+    this.emailVerifiedAt,
     this.lastSignInAt,
     required this.createdAt,
     this.favoriteIds = const [],
   });
+
+  bool get isEmailVerified => emailVerifiedAt != null && emailVerifiedAt!.isNotEmpty;
+  bool get isAdmin => role == 'admin';
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
@@ -35,6 +40,7 @@ class UserModel {
       gender: (json['gender'] as num?)?.toInt(),
       birthday: json['birthday'] as String?,
       role: json['role'] as String? ?? 'user',
+      emailVerifiedAt: json['email_verified_at'] as String?,
       lastSignInAt: json['last_sign_in_at'] as String?,
       createdAt: json['created_at'] as String? ?? '',
       favoriteIds: (json['favorite_ids'] as List<dynamic>?)
@@ -53,6 +59,7 @@ class UserModel {
         'gender': gender,
         'birthday': birthday,
         'role': role,
+        'email_verified_at': emailVerifiedAt,
         'last_sign_in_at': lastSignInAt,
         'created_at': createdAt,
         'favorite_ids': favoriteIds,
@@ -64,6 +71,7 @@ class UserModel {
     String? phone,
     int? gender,
     String? birthday,
+    String? emailVerifiedAt,
     List<String>? favoriteIds,
   }) {
     return UserModel(
@@ -75,6 +83,7 @@ class UserModel {
       gender: gender ?? this.gender,
       birthday: birthday ?? this.birthday,
       role: role,
+      emailVerifiedAt: emailVerifiedAt ?? this.emailVerifiedAt,
       lastSignInAt: lastSignInAt,
       createdAt: createdAt,
       favoriteIds: favoriteIds ?? this.favoriteIds,

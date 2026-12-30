@@ -1,0 +1,70 @@
+import 'package:dio/dio.dart';
+
+import '../core/network/api_client.dart';
+import '../models/engagement_models.dart';
+
+class AlertsRepository {
+  final ApiClient _client;
+
+  AlertsRepository(this._client);
+
+  Future<List<SavedSearchModel>> listSavedSearches() async {
+    try {
+      final resp = await _client.dio.get('/saved-searches');
+      return (resp.data['data'] as List<dynamic>)
+          .map((e) => SavedSearchModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<SavedSearchModel> createSavedSearch({
+    required String name,
+    required Map<String, dynamic> filters,
+  }) async {
+    try {
+      final resp = await _client.dio.post('/saved-searches', data: {
+        'name': name.trim(),
+        'filters': filters,
+        'notify_email': true,
+      });
+      return SavedSearchModel.fromJson(resp.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> deleteSavedSearch(String id) async {
+    try {
+      await _client.dio.delete('/saved-searches/$id');
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<NotificationsPayload> listNotifications() async {
+    try {
+      final resp = await _client.dio.get('/notifications');
+      return NotificationsPayload.fromJson(resp.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> markRead(String id) async {
+    try {
+      await _client.dio.patch('/notifications/$id/read');
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> markAllRead() async {
+    try {
+      await _client.dio.post('/notifications/read-all');
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+}

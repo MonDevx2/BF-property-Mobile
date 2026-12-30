@@ -3,19 +3,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_localizations.dart';
-import '../../models/inquiry_model.dart';
 import '../../models/property_model.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/core_providers.dart';
+import '../../providers/engagement_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/property_card.dart';
 
-class MyListingsScreen extends ConsumerWidget {
+class MyListingsScreen extends ConsumerStatefulWidget {
   const MyListingsScreen({super.key});
 
-  void _showStatusDialog(BuildContext context, WidgetRef ref, PropertyModel prop) {
+  @override
+  ConsumerState<MyListingsScreen> createState() => _MyListingsScreenState();
+}
+
+class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
+  final _searchCtrl = TextEditingController();
+  int? _statusFilter;
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _showStatusDialog(PropertyModel prop) {
     final l10n = AppLocalizations.of(context);
     showModalBottomSheet<void>(
       context: context,
@@ -36,49 +49,7 @@ class MyListingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showInquiries(BuildContext context, WidgetRef ref, PropertyModel prop) {
-    final l10n = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => FutureBuilder<List<InquiryModel>>(
-        future: ref.read(inquiryRepositoryProvider).listForProperty(prop.id),
-        builder: (_, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const SizedBox(
-              height: 200,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          final items = snap.data ?? [];
-          if (items.isEmpty) {
-            return SizedBox(
-              height: 180,
-              child: Center(child: Text(l10n.tr('noInquiries'))),
-            );
-          }
-          return SizedBox(
-            height: 360,
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const Divider(),
-              itemBuilder: (_, i) {
-                final inq = items[i];
-                return ListTile(
-                  title: Text(inq.name),
-                  subtitle: Text('${inq.email} • ${inq.phone}\n${inq.message}'),
-                  isThreeLine: true,
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref, PropertyModel prop) async {
+  Future<void> _confirmDelete(PropertyModel prop) async {
     final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -93,11 +64,12 @@ class MyListingsScreen extends ConsumerWidget {
     );
     if (ok == true) {
       await ref.read(myListingsProvider.notifier).deleteListing(prop.id);
+      ref.invalidate(ownerAnalyticsProvider);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final user = ref.watch(authProvider).value;
     final settings = ref.watch(settingsProvider);
@@ -116,68 +88,171 @@ class MyListingsScreen extends ConsumerWidget {
     }
 
     final listings = ref.watch(myListingsProvider);
+    final analytics = ref.watch(ownerAnalyticsProvider).value;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tr('myListings'))),
+      appBar: AppBar(
+        title: Text(l10n.tr('myListings')),
+        actions: [
+          IconButton(
+            tooltip: l10n.tr('inquiries'),
+            icon: const Icon(Icons.forum_outlined),
+            onPressed: () => context.push('/inquiries'),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/listing-form'),
         icon: const Icon(Icons.add),
         label: Text(l10n.tr('addListing')),
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.read(myListingsProvider.notifier).refresh(),
-        child: listings.when(
-          data: (items) {
-            if (items.isEmpty) {
-              return ListView(
+        onRefresh: () async {
+          await ref.read(myListingsProvider.notifier).refresh();
+          ref.invalidate(ownerAnalyticsProvider);
+        },
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          children: [
+            if (analytics != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    _KpiChip(label: l10n.tr('totalViews'), val: '${analytics.totalViews}'),
+                    const SizedBox(width: 8),
+                    _KpiChip(label: l10n.tr('favorites'), val: '${analytics.totalFavorites}'),
+                    const SizedBox(width: 8),
+                    _KpiChip(label: l10n.tr('inquiries'), val: '${analytics.totalInquiries}'),
+                    const SizedBox(width: 8),
+                    _KpiChip(label: l10n.tr('pendingViewings'), val: '${analytics.pendingAppointments}'),
+                  ],
+                ),
+              ),
+            TextField(
+              controller: _searchCtrl,
+              decoration: InputDecoration(
+                hintText: l10n.tr('searchHint'),
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
                 children: [
-                  const SizedBox(height: 120),
-                  Center(child: Text(l10n.tr('noListings'))),
-                ],
-              );
-            }
-            return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, i) {
-                final prop = items[i];
-                return PropertyCard(
-                  property: prop,
-                  currency: settings.currency,
-                  rates: rates,
-                  onTap: () => context.push('/property/${prop.slug}'),
-                  footer: Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.sync, size: 16),
-                        label: Text(l10n.tr('updateStatus')),
-                        onPressed: () => _showStatusDialog(context, ref, prop),
-                      ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.edit_outlined, size: 16),
-                        label: Text(l10n.tr('edit')),
-                        onPressed: () => context.push('/listing-form', extra: prop),
-                      ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.mail_outline, size: 16),
-                        label: Text(l10n.tr('inquiries')),
-                        onPressed: () => _showInquiries(context, ref, prop),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.red),
-                        onPressed: () => _confirmDelete(context, ref, prop),
-                      ),
-                    ],
+                  FilterChip(
+                    label: Text(l10n.tr('allStatuses')),
+                    selected: _statusFilter == null,
+                    onSelected: (_) => setState(() => _statusFilter = null),
                   ),
+                  const SizedBox(width: 6),
+                  for (final st in [1, 2, 3, 4]) ...[
+                    FilterChip(
+                      label: Text(l10n.statusLabel(st)),
+                      selected: _statusFilter == st,
+                      onSelected: (_) => setState(() => _statusFilter = st),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            listings.when(
+              data: (items) {
+                final q = _searchCtrl.text.trim().toLowerCase();
+                final filtered = items.where((p) {
+                  if (_statusFilter != null && p.status != _statusFilter) return false;
+                  if (q.isNotEmpty && !p.name.toLowerCase().contains(q)) return false;
+                  return true;
+                }).toList();
+                if (filtered.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 80),
+                    child: Center(child: Text(l10n.tr('noListings'))),
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final prop in filtered)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: PropertyCard(
+                          property: prop,
+                          currency: settings.currency,
+                          rates: rates,
+                          onTap: () => context.push('/property/${prop.slug}'),
+                          footer: Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.sync, size: 16),
+                                label: Text(l10n.tr('updateStatus')),
+                                onPressed: () => _showStatusDialog(prop),
+                              ),
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.edit_outlined, size: 16),
+                                label: Text(l10n.tr('edit')),
+                                onPressed: () => context.push('/listing-form', extra: prop),
+                              ),
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.mail_outline, size: 16),
+                                label: Text(l10n.tr('inquiries')),
+                                onPressed: () => context.push('/inquiries'),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                onPressed: () => _confirmDelete(prop),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 );
               },
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(child: Text(err.toString())),
+              loading: () => const Padding(
+                padding: EdgeInsets.only(top: 60),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (err, _) => Center(child: Text(err.toString())),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _KpiChip extends StatelessWidget {
+  final String label;
+  final String val;
+
+  const _KpiChip({required this.label, required this.val});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: Column(
+            children: [
+              Text(val, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.5),
+              ),
+            ],
+          ),
         ),
       ),
     );

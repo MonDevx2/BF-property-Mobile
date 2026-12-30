@@ -18,15 +18,46 @@ class AppConfig {
   static String get apiV1Url => '$apiBaseUrl/api/v1';
 
   static String resolveImageUrl(String? path) {
-    if (path == null || path.trim().isEmpty) {
+    if (path == null) return '';
+    final trimmed = path.trim();
+    if (trimmed.isEmpty || trimmed.length > 500) return '';
+    if (RegExp(r'[\x00-\x20<>"\\]').hasMatch(trimmed)) return '';
+
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('javascript:') ||
+        lower.startsWith('data:') ||
+        lower.startsWith('file:') ||
+        lower.startsWith('vbscript:')) {
       return '';
     }
-    if (path.startsWith('http://') || path.startsWith('https://')) {
-      return path;
+
+    if (trimmed.startsWith('/uploads/')) {
+      final rel = trimmed.substring('/uploads/'.length);
+      if (rel.isEmpty ||
+          rel.startsWith('/') ||
+          rel.contains('..') ||
+          rel.contains('?') ||
+          rel.contains('#')) {
+        return '';
+      }
+      final parts = rel.split('/');
+      if (parts.length != 2 ||
+          !RegExp(r'^(outside|inside|avatars|seed)$').hasMatch(parts[0]) ||
+          !RegExp(r'^[a-zA-Z0-9._-]+$').hasMatch(parts[1])) {
+        return '';
+      }
+      return '$apiBaseUrl$trimmed';
     }
-    if (path.startsWith('/uploads/')) {
-      return '$apiBaseUrl$path';
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme) return '';
+    if (uri.scheme == 'https') {
+      return trimmed;
     }
-    return path;
+    if (uri.scheme == 'http' &&
+        (uri.host == 'localhost' || uri.host == '127.0.0.1' || uri.host == '10.0.2.2')) {
+      return trimmed;
+    }
+    return '';
   }
 }

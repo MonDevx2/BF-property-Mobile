@@ -5,9 +5,35 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/core_providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _verifyEmailFlow(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final devToken = await ref.read(authRepositoryProvider).requestEmailVerification();
+    if (!context.mounted) return;
+    final ctrl = TextEditingController(text: devToken ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.tr('verifyEmail')),
+        content: TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Token')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.tr('confirm'))),
+        ],
+      ),
+    );
+    if (ok == true && ctrl.text.trim().isNotEmpty) {
+      await ref.read(authRepositoryProvider).verifyEmail(ctrl.text.trim());
+      ref.invalidate(authProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.tr('emailVerified'))));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,9 +102,7 @@ class ProfileScreen extends ConsumerWidget {
                           : null,
                       child: user.photoUrl == null
                           ? Text(
-                              user.displayName.isNotEmpty
-                                  ? user.displayName[0].toUpperCase()
-                                  : 'U',
+                              user.displayName.isNotEmpty ? user.displayName[0].toUpperCase() : 'U',
                               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
                             )
                           : null,
@@ -88,13 +112,32 @@ class ProfileScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            user.displayName,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  user.displayName,
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Chip(
+                                visualDensity: VisualDensity.compact,
+                                label: Text(
+                                  user.isEmailVerified ? l10n.tr('emailVerified') : l10n.tr('emailUnverified'),
+                                  style: const TextStyle(fontSize: 10, color: Colors.white),
+                                ),
+                                backgroundColor: user.isEmailVerified ? const Color(0xFF059669) : const Color(0xFFD97706),
+                              ),
+                            ],
                           ),
                           Text(user.email, style: Theme.of(context).textTheme.bodySmall),
-                          if (user.phone != null && user.phone!.isNotEmpty)
-                            Text(user.phone!, style: Theme.of(context).textTheme.bodySmall),
+                          if (!user.isEmailVerified)
+                            TextButton(
+                              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28)),
+                              onPressed: () => _verifyEmailFlow(context, ref),
+                              child: Text(l10n.tr('verifyEmail')),
+                            ),
                         ],
                       ),
                     ),
@@ -122,13 +165,50 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.forum_outlined),
+                    title: Text(l10n.tr('inquiries')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/inquiries'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.bookmark_outline),
+                    title: Text(l10n.tr('savedSearches')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/saved-searches'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: Text(l10n.tr('notifications')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/notifications'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.home_work_outlined),
                     title: Text(l10n.tr('myListings')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.go('/my-listings'),
                   ),
+                  if (user.isAdmin) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.admin_panel_settings_outlined, color: Color(0xFF0F766E)),
+                      title: Text(l10n.tr('adminPanel'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/admin'),
+                    ),
+                  ],
                   const Divider(height: 1),
                 ],
+                ListTile(
+                  leading: const Icon(Icons.compare_arrows),
+                  title: Text(l10n.tr('compare')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/compare'),
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
                   title: Text(l10n.tr('settings')),

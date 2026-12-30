@@ -8,7 +8,9 @@
 [![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](pubspec.yaml)
 [![Riverpod](https://img.shields.io/badge/State-Riverpod%203-0f2d5c)](lib/providers)
 [![GoRouter](https://img.shields.io/badge/Router-GoRouter%2018-0d9488)](lib/router/app_router.dart)
-[![Tests](https://img.shields.io/badge/Tests-18%2F18%20Passing-16a34a)](#testing--builds)
+[![Tests](https://img.shields.io/badge/Tests-24%2F24%20Passing-16a34a)](#testing--builds)
+[![Security](https://img.shields.io/badge/MASVS-Hardened-059669)](#whats-new-in-v21)
+[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Zero Firebase · Native email/password auth · Real-time THB/USD/CNY FX · LINE Seed Sans TH typography · Copyright-free illustrations
@@ -136,16 +138,24 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example
 flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 ```
 
+## What's New in v2.1
+
+- **Listing Form Full Parity**: Sale / Rent toggle, deposit & minimum lease months, condo project/building fields, floors, year built, family size selector, sub-district, landmark, dynamic nearby places rows, and uploaded thumbnail previews with `×` remove buttons.
+- **Map Search, Compare & Alerts**: Toggle **List / Map View** in Search with `flutter_map` price pins & **"Search this area"**, compare up to **3 properties** (`/compare`), **Save Search** (`/saved-searches`), and **Notifications** (`/notifications`) with AppBar bell unread badges.
+- **Appointments, Analytics, Trust & Admin**: Viewing date/time slots in Contact Owner, two-way **Inquiries & Appointments** (`/inquiries`), **Owner Analytics** KPI strip + search/status filter chips on My Listings, **Verified** & **Price Drop** badges, **Report Listing**, **Email Verification**, and **Admin Panel** (`/admin`).
+- **OWASP MASVS Security Hardening**: Restricted Android cleartext traffic via `network_security_config.xml`, disabled `allowBackup`, hardened `flutter_secure_storage` v11 options, added `ApiClient` same-origin Bearer guard + `Completer` refresh lock, hardened `AppConfig.resolveImageUrl()`, and added GoRouter auth/admin route guards.
+- **GitHub Actions CI**: Automated `flutter analyze --no-fatal-infos` and `flutter test` on every push/PR (`.github/workflows/ci.yml`).
+
 Latest verified results:
 - `flutter analyze --no-fatal-infos`: **0 errors, 0 warnings**
-- `flutter test`: **18/18 passed**
-- `flutter build web`: **clean**
+- `flutter test`: **24/24 passed** (including `CompareNotifier`, v2.1 models, and `security_test.dart`)
+- `flutter build web`: **clean** (Wasm dry run passed)
 
 ---
 
 ## Branching & Releases
 
-- `master` — Current BF-property Mobile v2 release
+- `master` — Current BF-property Mobile v2.1 release
 - `v1-legacy` (tag) — Backup snapshot of legacy Flutter codebase
 - `feat/flutter-v2-full-features` — Merged feature branch
 

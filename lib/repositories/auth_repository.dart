@@ -109,4 +109,21 @@ class AuthRepository {
       throw ApiException.fromDioError(e);
     }
   }
+
+  Future<String?> requestEmailVerification() async {
+    try {
+      final resp = await _client.dio.post('/auth/request-email-verification');
+      return resp.data['data']?['verification_token'] as String?;
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> verifyEmail(String token) async {
+    try {
+      await _client.dio.post('/auth/verify-email', data: {'token': token.trim()});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
 }

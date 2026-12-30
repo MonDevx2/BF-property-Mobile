@@ -136,4 +136,28 @@ class PropertyRepository {
       throw ApiException.fromDioError(e);
     }
   }
+
+  Future<Map<String, dynamic>> getOwnerAnalytics() async {
+    try {
+      final resp = await _client.dio.get('/properties/mine/analytics');
+      return Map<String, dynamic>.from(resp.data['data'] as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> reportProperty({
+    required String propertyId,
+    required String reason,
+    String details = '',
+  }) async {
+    try {
+      await _client.dio.post('/properties/$propertyId/report', data: {
+        'reason': reason,
+        'details': details.trim(),
+      });
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
 }

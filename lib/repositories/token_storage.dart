@@ -13,7 +13,17 @@ class SecureTokenStorage implements TokenStorage {
   static const _kRefresh = 'bf_refresh_token';
 
   const SecureTokenStorage([FlutterSecureStorage? storage])
-      : _storage = storage ?? const FlutterSecureStorage();
+      : _storage = storage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(
+                resetOnError: true,
+                migrateWithBackup: false,
+              ),
+              iOptions: IOSOptions(
+                accessibility: KeychainAccessibility.first_unlock_this_device,
+                synchronizable: false,
+              ),
+            );
 
   @override
   Future<String?> readAccessToken() => _storage.read(key: _kAccess);

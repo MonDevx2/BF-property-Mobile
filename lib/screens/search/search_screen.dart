@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/thai_provinces.dart';
+import '../../models/property_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/core_providers.dart';
+import '../../providers/engagement_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -19,6 +26,9 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _searchCtrl = TextEditingController();
+  final _mapCtrl = MapController();
+  bool _mapMode = false;
+  PropertyModel? _selectedPin;
 
   @override
   void initState() {
@@ -30,6 +40,54 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveCurrentSearch() async {
+    final user = ref.read(authProvider).value;
+    if (user == null) {
+      context.push('/signin');
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final nameCtrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.tr('saveSearch')),
+        content: TextField(controller: nameCtrl, decoration: InputDecoration(hintText: l10n.tr('saveSearch'))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.tr('cancel'))),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, nameCtrl.text.trim()),
+            child: Text(l10n.tr('confirm')),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.length < 2) return;
+    final filter = ref.read(searchFilterProvider).toQueryParams();
+    filter.remove('page');
+    filter.remove('limit');
+    filter.remove('sort');
+    await ref.read(alertsRepositoryProvider).createSavedSearch(name: name, filters: filter);
+    ref.invalidate(savedSearchesProvider);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.tr('savedSearches'))));
+    }
+  }
+
+  void _searchMapArea() {
+    final bounds = _mapCtrl.camera.visibleBounds;
+    final cur = ref.read(searchFilterProvider);
+    ref.read(searchFilterProvider.notifier).update(
+          cur.copyWith(
+            minLat: bounds.south,
+            maxLat: bounds.north,
+            minLng: bounds.west,
+            maxLng: bounds.east,
+            page: 1,
+          ),
+        );
   }
 
   void _openFilterSheet() {
@@ -59,6 +117,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: [
+                    ButtonSegment(value: '', label: Text(l10n.tr('all'))),
+                    ButtonSegment(value: 'sale', label: Text(l10n.tr('sale'))),
+                    ButtonSegment(value: 'rent', label: Text(l10n.tr('rent'))),
+                  ],
+                  selected: {draft.listingIntent ?? ''},
+                  onSelectionChanged: (s) => setModalState(() {
+                    final val = s.first;
+                    draft = draft.copyWith(listingIntent: val.isEmpty ? null : val, clearIntent: val.isEmpty);
+                  }),
+                ),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<int?>(
                   initialValue: draft.propertyType,
                   decoration: InputDecoration(labelText: l10n.tr('browseType')),
@@ -78,9 +149,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   decoration: InputDecoration(labelText: l10n.tr('province')),
                   items: [
                     DropdownMenuItem(value: null, child: Text(l10n.tr('allProvinces'))),
-                    ...ThaiProvinces.all.map(
-                      (p) => DropdownMenuItem(value: p, child: Text(p)),
-                    ),
+                    ...ThaiProvinces.all.map((p) => DropdownMenuItem(value: p, child: Text(p))),
                   ],
                   onChanged: (v) => setModalState(() {
                     draft = draft.copyWith(province: v, clearProvince: v == null);
@@ -106,25 +175,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: draft.sort,
-                  decoration: InputDecoration(labelText: l10n.tr('sortBy')),
-                  items: const [
-                    DropdownMenuItem(value: 'newest', child: Text('Newest')),
-                    DropdownMenuItem(value: 'popular', child: Text('Popular')),
-                    DropdownMenuItem(value: 'price_asc', child: Text('Price ↑')),
-                    DropdownMenuItem(value: 'price_desc', child: Text('Price ↓')),
-                    DropdownMenuItem(value: 'name_asc', child: Text('Name A-Z')),
-                  ],
-                  onChanged: (v) => setModalState(() => draft = draft.copyWith(sort: v ?? 'newest')),
-                ),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.tr('furnishedOnly')),
                   value: draft.hasFurniture,
                   onChanged: (v) => setModalState(() => draft = draft.copyWith(hasFurniture: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.tr('verifiedOnly')),
+                  value: draft.verifiedOnly,
+                  onChanged: (v) => setModalState(() => draft = draft.copyWith(verifiedOnly: v)),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -175,11 +237,36 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final rates = ref.watch(currentRatesMapProvider);
     final user = ref.watch(authProvider).value;
     final favIds = (ref.watch(favoritesProvider).value ?? []).map((e) => e.id).toSet();
+    final compareList = ref.watch(compareProvider);
+    final compareIds = compareList.map((e) => e.id).toSet();
+    final unread = ref.watch(notificationsProvider).value?.unreadCount ?? 0;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.tr('search')),
         actions: [
+          IconButton(
+            tooltip: _mapMode ? l10n.tr('listView') : l10n.tr('mapView'),
+            icon: Icon(_mapMode ? Icons.view_list_outlined : Icons.map_outlined),
+            onPressed: () => setState(() {
+              _mapMode = !_mapMode;
+              _selectedPin = null;
+            }),
+          ),
+          IconButton(
+            tooltip: l10n.tr('saveSearch'),
+            icon: const Icon(Icons.bookmark_add_outlined),
+            onPressed: _saveCurrentSearch,
+          ),
+          IconButton(
+            tooltip: l10n.tr('notifications'),
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text('$unread'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: () => context.push(user == null ? '/signin' : '/notifications'),
+          ),
           IconButton(
             tooltip: l10n.tr('filters'),
             icon: const Icon(Icons.tune),
@@ -190,22 +277,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
             child: TextField(
               controller: _searchCtrl,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: l10n.tr('searchHint'),
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _searchCtrl.clear();
-                    ref.read(searchFilterProvider.notifier).update(
-                          filter.copyWith(query: '', page: 1),
-                        );
-                  },
-                ),
+                isDense: true,
               ),
               onSubmitted: (val) => ref.read(searchFilterProvider.notifier).update(
                     filter.copyWith(query: val.trim(), page: 1),
@@ -218,52 +297,135 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: Row(
               children: [
                 FilterChip(
-                  label: Text(l10n.tr('allTypes')),
-                  selected: filter.propertyType == null,
-                  onSelected: (_) => ref
-                      .read(searchFilterProvider.notifier)
-                      .update(filter.copyWith(clearType: true, page: 1)),
+                  label: Text(l10n.tr('sale')),
+                  selected: filter.listingIntent == 'sale',
+                  onSelected: (sel) => ref.read(searchFilterProvider.notifier).update(
+                        filter.copyWith(listingIntent: sel ? 'sale' : null, clearIntent: !sel, page: 1),
+                      ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
+                FilterChip(
+                  label: Text(l10n.tr('rent')),
+                  selected: filter.listingIntent == 'rent',
+                  onSelected: (sel) => ref.read(searchFilterProvider.notifier).update(
+                        filter.copyWith(listingIntent: sel ? 'rent' : null, clearIntent: !sel, page: 1),
+                      ),
+                ),
+                const SizedBox(width: 6),
+                FilterChip(
+                  label: Text(l10n.tr('verified')),
+                  selected: filter.verifiedOnly,
+                  onSelected: (sel) => ref.read(searchFilterProvider.notifier).update(
+                        filter.copyWith(verifiedOnly: sel, page: 1),
+                      ),
+                ),
+                if (filter.hasMapBounds) ...[
+                  const SizedBox(width: 6),
+                  InputChip(
+                    label: Text(l10n.tr('mapView')),
+                    onDeleted: () => ref.read(searchFilterProvider.notifier).update(
+                          filter.copyWith(clearBounds: true, page: 1),
+                        ),
+                  ),
+                ],
+                const SizedBox(width: 6),
                 for (final t in [1, 2, 3]) ...[
                   FilterChip(
                     label: Text(l10n.propertyTypeLabel(t)),
                     selected: filter.propertyType == t,
-                    onSelected: (_) => ref
-                        .read(searchFilterProvider.notifier)
-                        .update(filter.copyWith(propertyType: t, page: 1)),
+                    onSelected: (sel) => ref.read(searchFilterProvider.notifier).update(
+                          filter.copyWith(propertyType: sel ? t : null, clearType: !sel, page: 1),
+                        ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                 ],
-                if (filter.province != null)
-                  InputChip(
-                    label: Text(filter.province!),
-                    onDeleted: () => ref
-                        .read(searchFilterProvider.notifier)
-                        .update(filter.copyWith(clearProvince: true, page: 1)),
-                  ),
               ],
             ),
           ),
-          if (results.value != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
-              child: Row(
-                children: [
-                  Text(
-                    '${results.value!.meta.total} ${l10n.tr('resultsCount')}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 4),
           Expanded(
             child: results.when(
               data: (pageData) {
+                if (_mapMode) {
+                  final center = pageData.data.isNotEmpty
+                      ? LatLng(pageData.data.first.latitude, pageData.data.first.longitude)
+                      : const LatLng(13.7563, 100.5018);
+                  return Stack(
+                    children: [
+                      FlutterMap(
+                        mapController: _mapCtrl,
+                        options: MapOptions(initialCenter: center, initialZoom: 6),
+                        children: [
+                          TileLayer(
+                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName: 'com.housetoyou.bfproperty',
+                          ),
+                          MarkerLayer(
+                            markers: pageData.data.map((p) {
+                              final label = CurrencyFormatter.formatCompact(
+                                p.price,
+                                settings.currency,
+                                customRates: rates,
+                              );
+                              return Marker(
+                                point: LatLng(p.latitude, p.longitude),
+                                width: 82,
+                                height: 32,
+                                child: GestureDetector(
+                                  onTap: () => setState(() => _selectedPin = p),
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: p.isRent ? AppTheme.teal : AppTheme.navy,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: Colors.white, width: 2),
+                                    ),
+                                    child: Text(
+                                      label,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                      Positioned(
+                        top: 12,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: FilledButton.icon(
+                            icon: const Icon(Icons.search, size: 16),
+                            label: Text(l10n.tr('searchThisArea')),
+                            onPressed: _searchMapArea,
+                          ),
+                        ),
+                      ),
+                      if (_selectedPin != null)
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: 12,
+                          child: PropertyCard(
+                            property: _selectedPin!,
+                            currency: settings.currency,
+                            rates: rates,
+                            compact: true,
+                            isFavorite: favIds.contains(_selectedPin!.id),
+                            isComparing: compareIds.contains(_selectedPin!.id),
+                            onTap: () => context.push('/property/${_selectedPin!.slug}'),
+                            onCompareTap: () => ref.read(compareProvider.notifier).toggle(_selectedPin!),
+                          ),
+                        ),
+                    ],
+                  );
+                }
+
                 if (pageData.data.isEmpty) {
                   return Center(child: Text(l10n.tr('noResults')));
                 }
@@ -278,7 +440,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       currency: settings.currency,
                       rates: rates,
                       isFavorite: favIds.contains(prop.id) || prop.isFavorite,
+                      isComparing: compareIds.contains(prop.id),
                       onTap: () => context.push('/property/${prop.slug}'),
+                      onCompareTap: () => ref.read(compareProvider.notifier).toggle(prop),
                       onFavoriteTap: () async {
                         if (user == null) {
                           context.push('/signin');
@@ -294,6 +458,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               error: (err, _) => Center(child: Text(err.toString())),
             ),
           ),
+          if (compareList.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.compare_arrows, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${compareList.length}/3 ${l10n.tr('compare')}')),
+                  FilledButton(
+                    onPressed: () => context.push('/compare'),
+                    child: Text(l10n.tr('compareNow')),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

@@ -62,8 +62,10 @@ class PropertyCard extends StatelessWidget {
   final String currency;
   final Map<String, double>? rates;
   final bool isFavorite;
+  final bool isComparing;
   final VoidCallback onTap;
   final VoidCallback? onFavoriteTap;
+  final VoidCallback? onCompareTap;
   final Widget? footer;
   final bool compact;
 
@@ -74,7 +76,9 @@ class PropertyCard extends StatelessWidget {
     required this.onTap,
     this.rates,
     this.isFavorite = false,
+    this.isComparing = false,
     this.onFavoriteTap,
+    this.onCompareTap,
     this.footer,
     this.compact = false,
   });
@@ -84,10 +88,13 @@ class PropertyCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final imgUrl = property.firstImage ??
         (property.outsideImages.isNotEmpty
-            ? property.outsideImages.first.original
+            ? property.outsideImages.first.thumbnail
             : null);
     final statusCol = statusColorFor(property.status);
     final unit = l10n.sizeUnit(property.propertyType);
+    final rentSuffix = property.isRent
+        ? (l10n.locale.languageCode == 'th' ? '/เดือน' : l10n.locale.languageCode == 'zh' ? '/月' : '/mo')
+        : '';
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -124,39 +131,31 @@ class PropertyCard extends StatelessWidget {
                 Positioned(
                   top: 8,
                   left: 8,
+                  right: 54,
                   child: Wrap(
-                    spacing: 6,
+                    spacing: 5,
+                    runSpacing: 4,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: statusCol,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          l10n.statusLabel(property.status),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                      _Pill(
+                        color: property.isRent ? AppTheme.teal : statusCol,
+                        text: property.isRent
+                            ? l10n.tr('rent')
+                            : l10n.statusLabel(property.status),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          l10n.propertyTypeLabel(property.propertyType),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                      _Pill(
+                        color: Colors.black.withValues(alpha: 0.62),
+                        text: l10n.propertyTypeLabel(property.propertyType),
                       ),
+                      if (property.isVerified)
+                        _Pill(
+                          color: const Color(0xFF059669),
+                          text: '✓ ${l10n.tr('verified')}',
+                        ),
+                      if (property.hasPriceDrop)
+                        _Pill(
+                          color: const Color(0xFFDC2626),
+                          text: l10n.tr('priceDrop'),
+                        ),
                     ],
                   ),
                 ),
@@ -187,14 +186,33 @@ class PropertyCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    property.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: compact ? 14.5 : 16,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          property.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                fontSize: compact ? 14.5 : 16,
+                              ),
                         ),
+                      ),
+                      if (onCompareTap != null)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          tooltip: l10n.tr('compare'),
+                          icon: Icon(
+                            Icons.compare_arrows,
+                            size: 19,
+                            color: isComparing ? AppTheme.navy : Colors.grey,
+                          ),
+                          onPressed: onCompareTap,
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 3),
                   Row(
@@ -222,11 +240,7 @@ class PropertyCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          CurrencyFormatter.format(
-                            property.price,
-                            currency,
-                            customRates: rates,
-                          ),
+                          '${CurrencyFormatter.format(property.price, currency, customRates: rates)}$rentSuffix',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 fontSize: compact ? 16 : 18,
@@ -235,7 +249,15 @@ class PropertyCard extends StatelessWidget {
                               ),
                         ),
                       ),
-                      if (!compact && property.pricePerUnit > 0)
+                      if (!compact && property.hasPriceDrop)
+                        Text(
+                          CurrencyFormatter.format(property.lastPrice!, currency, customRates: rates),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                decoration: TextDecoration.lineThrough,
+                                color: Colors.grey,
+                              ),
+                        )
+                      else if (!compact && property.pricePerUnit > 0)
                         Text(
                           '${CurrencyFormatter.format(property.pricePerUnit, currency, customRates: rates)}/$unit',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -269,6 +291,28 @@ class PropertyCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  final Color color;
+  final String text;
+
+  const _Pill({required this.color, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -4,13 +4,19 @@ import 'package:go_router/go_router.dart';
 
 import '../core/l10n/app_localizations.dart';
 import '../models/property_model.dart';
+import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
+import '../screens/admin/admin_screen.dart';
+import '../screens/alerts/notifications_screen.dart';
+import '../screens/alerts/saved_searches_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/sign_in_screen.dart';
 import '../screens/auth/sign_up_screen.dart';
+import '../screens/compare/compare_screen.dart';
 import '../screens/contact/contact_screen.dart';
 import '../screens/favorites/favorites_screen.dart';
 import '../screens/home/home_screen.dart';
+import '../screens/inquiries/inquiries_screen.dart';
 import '../screens/listing_form/listing_form_screen.dart';
 import '../screens/my_listings/my_listings_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
@@ -22,28 +28,39 @@ import '../screens/search/search_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/terms/terms_screen.dart';
 
+const _authRequiredPaths = {
+  '/inquiries',
+  '/saved-searches',
+  '/notifications',
+  '/edit-profile',
+  '/change-password',
+  '/listing-form',
+};
+
 final routerProvider = Provider<GoRouter>((ref) {
   final hasSeen = ref.watch(settingsProvider.select((s) => s.hasSeenOnboarding));
 
   return GoRouter(
     initialLocation: hasSeen ? '/home' : '/onboarding',
+    redirect: (context, state) {
+      final path = state.matchedLocation;
+      final user = ref.read(authProvider).value;
+      if (path == '/admin') {
+        if (user == null || user.role != 'admin') {
+          return '/home';
+        }
+        return null;
+      }
+      if (_authRequiredPaths.contains(path) && user == null) {
+        return '/signin';
+      }
+      return null;
+    },
     routes: [
-      GoRoute(
-        path: '/onboarding',
-        builder: (_, __) => const OnboardingScreen(),
-      ),
-      GoRoute(
-        path: '/signin',
-        builder: (_, __) => const SignInScreen(),
-      ),
-      GoRoute(
-        path: '/signup',
-        builder: (_, __) => const SignUpScreen(),
-      ),
-      GoRoute(
-        path: '/forgot-password',
-        builder: (_, __) => const ForgotPasswordScreen(),
-      ),
+      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+      GoRoute(path: '/signin', builder: (_, __) => const SignInScreen()),
+      GoRoute(path: '/signup', builder: (_, __) => const SignUpScreen()),
+      GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordScreen()),
       GoRoute(
         path: '/property/:slug',
         builder: (_, state) => PropertyDetailScreen(
@@ -56,44 +73,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           initialProperty: state.extra as PropertyModel?,
         ),
       ),
-      GoRoute(
-        path: '/edit-profile',
-        builder: (_, __) => const EditProfileScreen(),
-      ),
-      GoRoute(
-        path: '/change-password',
-        builder: (_, __) => const ChangePasswordScreen(),
-      ),
-      GoRoute(
-        path: '/settings',
-        builder: (_, __) => const SettingsScreen(),
-      ),
-      GoRoute(
-        path: '/contact',
-        builder: (_, __) => const ContactScreen(),
-      ),
-      GoRoute(
-        path: '/terms',
-        builder: (_, __) => const TermsScreen(),
-      ),
+      GoRoute(path: '/compare', builder: (_, __) => const CompareScreen()),
+      GoRoute(path: '/saved-searches', builder: (_, __) => const SavedSearchesScreen()),
+      GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
+      GoRoute(path: '/inquiries', builder: (_, __) => const InquiriesScreen()),
+      GoRoute(path: '/admin', builder: (_, __) => const AdminScreen()),
+      GoRoute(path: '/edit-profile', builder: (_, __) => const EditProfileScreen()),
+      GoRoute(path: '/change-password', builder: (_, __) => const ChangePasswordScreen()),
+      GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
+      GoRoute(path: '/contact', builder: (_, __) => const ContactScreen()),
+      GoRoute(path: '/terms', builder: (_, __) => const TermsScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _MainShell(navigationShell: shell),
         branches: [
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/home', builder: (_, __) => const HomeScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/search', builder: (_, __) => const SearchScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/favorites', builder: (_, __) => const FavoritesScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/my-listings', builder: (_, __) => const MyListingsScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen())],
-          ),
+          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, __) => const HomeScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/search', builder: (_, __) => const SearchScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/favorites', builder: (_, __) => const FavoritesScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/my-listings', builder: (_, __) => const MyListingsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen())]),
         ],
       ),
     ],

@@ -6,6 +6,8 @@ import '../core/utils/validators.dart';
 import '../providers/auth_provider.dart';
 import '../providers/core_providers.dart';
 
+const _timeSlots = ['09:00-11:00', '11:00-13:00', '13:00-15:00', '15:00-17:00', '17:00-19:00'];
+
 class ContactOwnerSheet extends ConsumerStatefulWidget {
   final String propertyId;
 
@@ -21,6 +23,8 @@ class _ContactOwnerSheetState extends ConsumerState<ContactOwnerSheet> {
   late final TextEditingController _emailCtrl;
   late final TextEditingController _phoneCtrl;
   final _msgCtrl = TextEditingController();
+  DateTime? _preferredDate;
+  String? _preferredTime;
   bool _submitting = false;
 
   @override
@@ -41,6 +45,26 @@ class _ContactOwnerSheetState extends ConsumerState<ContactOwnerSheet> {
     super.dispose();
   }
 
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _preferredDate ?? now.add(const Duration(days: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 90)),
+    );
+    if (picked != null) {
+      setState(() => _preferredDate = picked);
+    }
+  }
+
+  String? _formatDate(DateTime? d) {
+    if (d == null) return null;
+    final mm = d.month.toString().padLeft(2, '0');
+    final dd = d.day.toString().padLeft(2, '0');
+    return '${d.year}-$mm-$dd';
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
@@ -52,6 +76,8 @@ class _ContactOwnerSheetState extends ConsumerState<ContactOwnerSheet> {
             email: _emailCtrl.text,
             phone: _phoneCtrl.text,
             message: _msgCtrl.text,
+            preferredDate: _formatDate(_preferredDate),
+            preferredTime: _preferredTime,
           );
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -110,6 +136,26 @@ class _ContactOwnerSheetState extends ConsumerState<ContactOwnerSheet> {
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(labelText: l10n.tr('phone')),
                 validator: Validators.phone,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                label: Text(_formatDate(_preferredDate) ?? l10n.tr('viewingDate')),
+                onPressed: _pickDate,
+              ),
+              const SizedBox(height: 8),
+              Text(l10n.tr('viewingTime'), style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: _timeSlots.map((slot) {
+                  return ChoiceChip(
+                    label: Text(slot, style: const TextStyle(fontSize: 12)),
+                    selected: _preferredTime == slot,
+                    onSelected: (sel) => setState(() => _preferredTime = sel ? slot : null),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 12),
               TextFormField(

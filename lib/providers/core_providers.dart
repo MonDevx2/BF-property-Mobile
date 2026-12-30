@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/network/api_client.dart';
+import '../repositories/admin_repository.dart';
+import '../repositories/alerts_repository.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/favorite_repository.dart';
 import '../repositories/inquiry_repository.dart';
@@ -42,4 +44,12 @@ final favoriteRepositoryProvider = Provider<FavoriteRepository>(
 
 final inquiryRepositoryProvider = Provider<InquiryRepository>(
   (ref) => InquiryRepository(ref.watch(apiClientProvider)),
+);
+
+final alertsRepositoryProvider = Provider<AlertsRepository>(
+  (ref) => AlertsRepository(ref.watch(apiClientProvider)),
+);
+
+final adminRepositoryProvider = Provider<AdminRepository>(
+  (ref) => AdminRepository(ref.watch(apiClientProvider)),
 );

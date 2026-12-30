@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/utils/validators.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/core_providers.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
@@ -37,11 +38,12 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             currentPassword: _currentCtrl.text,
             newPassword: _newCtrl.text,
           );
+      await ref.read(authProvider.notifier).logout();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password updated')),
+        const SnackBar(content: Text('Password updated. Please sign in again.')),
       );
-      context.pop();
+      context.go('/signin');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));

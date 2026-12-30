@@ -11,6 +11,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/exchange_rates.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/core_providers.dart';
+import '../../providers/engagement_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -132,18 +134,68 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Chip(
                           label: Text(
-                            l10n.statusLabel(prop.status),
+                            prop.isRent ? l10n.tr('rent') : l10n.statusLabel(prop.status),
                             style: const TextStyle(color: Colors.white, fontSize: 12),
                           ),
-                          backgroundColor: statusColorFor(prop.status),
+                          backgroundColor: prop.isRent ? AppTheme.teal : statusColorFor(prop.status),
                         ),
-                        const SizedBox(width: 8),
                         Chip(label: Text(l10n.propertyTypeLabel(prop.propertyType))),
-                        const Spacer(),
+                        if (prop.isVerified)
+                          Chip(
+                            label: Text('✓ ${l10n.tr('verified')}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                            backgroundColor: const Color(0xFF059669),
+                          ),
+                        if (prop.hasPriceDrop)
+                          Chip(
+                            label: Text(l10n.tr('priceDrop'), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                            backgroundColor: const Color(0xFFDC2626),
+                          ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        IconButton(
+                          tooltip: l10n.tr('compare'),
+                          icon: const Icon(Icons.compare_arrows),
+                          onPressed: () {
+                            ref.read(compareProvider.notifier).toggle(prop);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('${l10n.tr('compare')}: ${ref.read(compareProvider).length}/3')),
+                            );
+                          },
+                        ),
+                        IconButton(
+                          tooltip: l10n.tr('reportListing'),
+                          icon: const Icon(Icons.flag_outlined),
+                          onPressed: () async {
+                            final reason = await showModalBottomSheet<String>(
+                              context: context,
+                              builder: (ctx) => Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final r in ['wrong_price', 'sold_already', 'fraud', 'spam', 'other'])
+                                    ListTile(
+                                      title: Text(r),
+                                      onTap: () => Navigator.pop(ctx, r),
+                                    ),
+                                ],
+                              ),
+                            );
+                            if (reason == null) return;
+                            await ref.read(propertyRepositoryProvider).reportProperty(propertyId: prop.id, reason: reason);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.tr('reportSent'))));
+                            }
+                          },
+                        ),
                         IconButton(
                           icon: Icon(
                             isFav ? Icons.favorite : Icons.favorite_border,
@@ -184,13 +236,25 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      CurrencyFormatter.format(prop.price, settings.currency, customRates: rates),
+                      '${CurrencyFormatter.format(prop.price, settings.currency, customRates: rates)}${prop.isRent ? '/mo' : ''}',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.primary,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                     ),
+                    if (prop.isRent && (prop.rentDeposit != null || prop.minLeaseMonths != null)) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        [
+                          if (prop.rentDeposit != null)
+                            '${l10n.tr('rentDeposit')}: ${CurrencyFormatter.format(prop.rentDeposit!, settings.currency, customRates: rates)}',
+                          if (prop.minLeaseMonths != null)
+                            '${l10n.tr('minLeaseMonths')}: ${prop.minLeaseMonths}',
+                        ].join(' • '),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
                     if (settings.currency != 'THB') ...[
                       const SizedBox(height: 4),
                       Text(
