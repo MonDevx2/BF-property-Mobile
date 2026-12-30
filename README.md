@@ -2,7 +2,9 @@
 
 Modernized Flutter 3.50 / Dart 3 real estate application connected directly to the **BF-property v2 Rust + PostgreSQL API** — no Firebase, no Facebook Login.
 
-- **คู่มือการใช้งานฉบับภาษาไทย (พร้อมภาพหน้าจอ)**: [docs/USER_MANUAL.md](docs/USER_MANUAL.md)
+- **คู่มือการใช้งานฉบับภาษาไทย (PDF)**: [docs/BF-property-Mobile-User-Manual-TH.pdf](docs/BF-property-Mobile-User-Manual-TH.pdf)
+- **คู่มือการใช้งานฉบับภาษาไทย (Markdown + ภาพหน้าจอ)**: [docs/USER_MANUAL.md](docs/USER_MANUAL.md)
+- **Assets**: All property-type images and API-seeded listing images are **100% copyright-free synthetic architectural vector illustrations** (zero real/copyrighted photos; legacy `screenshot/` folder removed).
 
 <img src="docs/screenshots/mobile_home.png" alt="BF-property Mobile Preview" width="260" />
 
@@ -28,8 +30,14 @@ Modernized Flutter 3.50 / Dart 3 real estate application connected directly to t
 - Multi-step Create / Edit Listing Wizard (type, specs, facilities, interactive OSM map picker, address, nearby places, multi-image upload)
 - Favorites (pull-to-refresh, optimistic toggle with rollback on failure)
 - Profile (view, edit, **avatar upload**, change password)
-- Settings (Language `TH`/`EN`/`ZH`, Theme `System`/`Light`/`Dark`, Currency `THB`/`USD`/`CNY`)
+- Settings (Language `TH`/`EN`/`ZH`, Theme `System`/`Light`/`Dark`, **Real-time Currency `THB`/`USD`/`CNY`** from `open.er-api.com` / `frankfurter.dev` via Rust API with 1-tap refresh)
 - Contact Us + Newsletter Subscribe & Terms & Conditions
+
+## Git Branches & Tags
+
+- `master` — **Current release**: BF-property Mobile v2 (Flutter 3.50 + Live FX + copyright-free illustrations + Thai PDF manual)
+- `v1-legacy` (tag) — Original legacy Flutter codebase (backup snapshot)
+- `feat/flutter-v2-full-features` — Feature branch merged into `master`
 
 ## Local Run Instructions
 
@@ -47,6 +55,6 @@ flutter run --dart-define=API_BASE_URL=http://localhost:8080
 ## Testing
 
 ```bash
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 ```
