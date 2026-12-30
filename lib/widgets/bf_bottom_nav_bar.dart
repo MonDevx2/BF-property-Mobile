@@ -74,7 +74,7 @@ class BfBottomNavBar extends StatelessWidget {
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 220),
                             curve: Curves.easeOutCubic,
-                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
                             decoration: BoxDecoration(
                               color: i == currentIndex ? activeBg : Colors.transparent,
                               borderRadius: BorderRadius.circular(18),
@@ -99,16 +99,19 @@ class BfBottomNavBar extends StatelessWidget {
                                   color: i == currentIndex ? activeFg : inactiveFg,
                                 ),
                                 const SizedBox(height: 1),
-                                Text(
-                                  items[i].label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'LINESeedSansTH',
-                                    fontSize: 10.5,
-                                    height: 1.1,
-                                    fontWeight: i == currentIndex ? FontWeight.w700 : FontWeight.w500,
-                                    color: i == currentIndex ? activeFg : inactiveFg,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    items[i].label,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontFamily: 'LINESeedSansTH',
+                                      fontSize: 10.5,
+                                      height: 1.1,
+                                      fontWeight: i == currentIndex ? FontWeight.w700 : FontWeight.w500,
+                                      color: i == currentIndex ? activeFg : inactiveFg,
+                                    ),
                                   ),
                                 ),
                               ],
