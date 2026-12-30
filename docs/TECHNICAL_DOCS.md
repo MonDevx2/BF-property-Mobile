@@ -156,3 +156,17 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 - **API Client (`lib/core/network/api_client.dart`)**: เพิ่ม `isSameApiOrigin()` ป้องกัน Bearer token รั่วไปโดเมนอื่น และใช้ `Completer<String?>` deduplicate การ refresh token เมื่อเกิด 401 พร้อมกันหลาย request
 - **URL & Route Guards**: `AppConfig.resolveImageUrl()` บล็อก `javascript:`, `data:`, `file:`, `vbscript:`, path traversal และ HTTP ภายนอก; GoRouter เพิ่ม `redirect` ป้องกันหน้า `/inquiries`, `/saved-searches`, `/notifications`, `/edit-profile`, `/change-password`, `/listing-form` (ต้องล็อกอิน) และ `/admin` (เฉพาะ `role == 'admin'`)
 - **Change Password**: ออกจากระบบและพาไป `/signin` อัตโนมัติหลังเปลี่ยนรหัสผ่านสำเร็จ (สอดคล้องกับการ revoke session ฝั่ง Backend)
+
+---
+
+## 9. Real-Time Chat Architecture (v2.2)
+
+- **Dependency**: เพิ่ม `web_socket_channel: ^3.0.0` (ทำงานได้ทั้ง Android, iOS, Desktop และ Flutter Web)
+- **WS Endpoint Helper (`lib/core/config/app_config.dart`)**: `AppConfig.apiWsUrl` แปลง `http`/`https` ของ `apiBaseUrl` เป็น `ws`/`wss` ที่ path `/api/v1/chat/ws`
+- **Data & Repository**: `lib/models/chat_models.dart` (`ChatRoomSummary`, `ChatMessageModel`, `ChatRoomsPayload`), `lib/repositories/chat_repository.dart` (`listRooms`, `openOrCreateRoom`, `listMessages`, `sendMessage`, `markRead`, `requestWsTicket`), และ `chatRepositoryProvider` ใน `core_providers.dart`
+- **State & WS Lifecycle (`lib/providers/chat_provider.dart`)**: `ChatRoomsNotifier` จัดการขอ single-use ticket (`POST /chat/ws-ticket`), เชื่อมต่อ WebSocket, heartbeat ping ทุก `25s`, exponential backoff reconnect (`1s → 15s`), presence/unread tracking, broadcast `events` stream และตัดการเชื่อมต่อทันทีเมื่อ logout/dispose
+- **Routes & Screens**: เพิ่ม `/chat` (`ChatRoomsScreen`) และ `/chat/:roomId` (`ChatConversationScreen`) ใน `app_router.dart` พร้อม auth redirect guard รวมเป็น **23 routes**
+- **UI Entry Points**: ไอคอนแชท + badge บน `HomeScreen`, เมนูแชทสด + badge บน `ProfileScreen`, และปุ่ม **แชทกับผู้ขาย** บนแถบปุ่มล่างของ `PropertyDetailScreen`
+- **Tests (`test/chat_test.dart`)**: ตรวจ `AppConfig.apiWsUrl`, JSON parsing, i18n parity ครบ 12 keys (`en`/`th`/`zh`), และ widget test ของ `ChatRoomsScreen`
+- **ผลทดสอบล่าสุด v2.2**: `flutter analyze --no-fatal-infos` **0 errors, 0 warnings** · `flutter test` **28/28 passed** · `flutter build web` **ผ่านสมบูรณ์ (Wasm dry run passed)**
+

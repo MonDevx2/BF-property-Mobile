@@ -17,6 +17,12 @@ class AppConfig {
 
   static String get apiV1Url => '$apiBaseUrl/api/v1';
 
+  static String get apiWsUrl {
+    final uri = Uri.parse(apiBaseUrl);
+    final wsScheme = uri.scheme == 'https' ? 'wss' : 'ws';
+    return uri.replace(scheme: wsScheme, path: '/api/v1/chat/ws').toString();
+  }
+
   static String resolveImageUrl(String? path) {
     if (path == null) return '';
     final trimmed = path.trim();

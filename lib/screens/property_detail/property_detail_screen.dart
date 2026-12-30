@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/exchange_rates.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/chat_provider.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/engagement_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
@@ -386,31 +387,73 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.calculate_outlined),
-                        label: Text(l10n.tr('loanCalculator')),
-                        onPressed: () => showModalBottomSheet<void>(
-                          context: context,
-                          isScrollControlled: true,
-                          builder: (_) => LoanCalculatorSheet(
-                            initialPrice: detail.value!.price.toDouble(),
-                            currency: settings.currency,
-                            rates: rates,
-                          ),
+                    IconButton.outlined(
+                      tooltip: l10n.tr('loanCalculator'),
+                      icon: const Icon(Icons.calculate_outlined),
+                      onPressed: () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => LoanCalculatorSheet(
+                          initialPrice: detail.value!.price.toDouble(),
+                          currency: settings.currency,
+                          rates: rates,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: FilledButton.icon(
-                        icon: const Icon(Icons.mail_outline),
-                        label: Text(l10n.tr('contactOwner')),
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.mail_outline, size: 18),
+                        label: Text(
+                          l10n.tr('contactOwner'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         onPressed: () => showModalBottomSheet<void>(
                           context: context,
                           isScrollControlled: true,
                           builder: (_) => ContactOwnerSheet(propertyId: detail.value!.id),
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.icon(
+                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                        label: Text(
+                          ref.watch(authProvider).value?.id == detail.value!.ownerId
+                              ? l10n.tr('chat')
+                              : l10n.tr('chatWithSeller'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onPressed: () async {
+                          final currentUser = ref.read(authProvider).value;
+                          final prop = detail.value!;
+                          if (currentUser == null) {
+                            context.push('/signin');
+                            return;
+                          }
+                          if (currentUser.id == prop.ownerId) {
+                            context.push('/chat');
+                            return;
+                          }
+                          try {
+                            final room = await ref
+                                .read(chatRepositoryProvider)
+                                .openOrCreateRoom(prop.id);
+                            ref.read(chatRoomsProvider.notifier).upsertRoomAndResetUnread(room);
+                            if (context.mounted) {
+                              context.push('/chat/${room.id}', extra: room);
+                            }
+                          } catch (_) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(l10n.tr('chatStartError'))),
+                              );
+                            }
+                          }
+                        },
                       ),
                     ),
                   ],

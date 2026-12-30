@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/l10n/app_localizations.dart';
+import '../models/chat_models.dart';
 import '../models/property_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
@@ -12,6 +13,8 @@ import '../screens/alerts/saved_searches_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/sign_in_screen.dart';
 import '../screens/auth/sign_up_screen.dart';
+import '../screens/chat/chat_conversation_screen.dart';
+import '../screens/chat/chat_rooms_screen.dart';
 import '../screens/compare/compare_screen.dart';
 import '../screens/contact/contact_screen.dart';
 import '../screens/favorites/favorites_screen.dart';
@@ -29,6 +32,7 @@ import '../screens/settings/settings_screen.dart';
 import '../screens/terms/terms_screen.dart';
 
 const _authRequiredPaths = {
+  '/chat',
   '/inquiries',
   '/saved-searches',
   '/notifications',
@@ -51,7 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
         return null;
       }
-      if (_authRequiredPaths.contains(path) && user == null) {
+      if ((_authRequiredPaths.contains(path) || path.startsWith('/chat/')) && user == null) {
         return '/signin';
       }
       return null;
@@ -74,6 +78,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/compare', builder: (_, __) => const CompareScreen()),
+      GoRoute(path: '/chat', builder: (_, __) => const ChatRoomsScreen()),
+      GoRoute(
+        path: '/chat/:roomId',
+        builder: (_, state) => ChatConversationScreen(
+          roomId: state.pathParameters['roomId'] ?? '',
+          initialRoom: state.extra as ChatRoomSummary?,
+        ),
+      ),
       GoRoute(path: '/saved-searches', builder: (_, __) => const SavedSearchesScreen()),
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: '/inquiries', builder: (_, __) => const InquiriesScreen()),

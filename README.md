@@ -8,7 +8,7 @@
 [![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](pubspec.yaml)
 [![Riverpod](https://img.shields.io/badge/State-Riverpod%203-0f2d5c)](lib/providers)
 [![GoRouter](https://img.shields.io/badge/Router-GoRouter%2018-0d9488)](lib/router/app_router.dart)
-[![Tests](https://img.shields.io/badge/Tests-24%2F24%20Passing-16a34a)](#testing--builds)
+[![Tests](https://img.shields.io/badge/Tests-28%2F28%20Passing-16a34a)](#testing--builds)
 [![Security](https://img.shields.io/badge/MASVS-Hardened-059669)](#whats-new-in-v21)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -138,6 +138,10 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example
 flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 ```
 
+## What's New in v2.2 (Real-Time Buyer–Seller Chat)
+
+- **Instant WebSocket Chat (`/chat` & `/chat/:roomId`)**: Added `web_socket_channel ^3.0.0`, `AppConfig.apiWsUrl`, `ChatRoomsNotifier` (single-use WS ticket auth, heartbeat ping, exponential backoff reconnect, unread badges, presence, typing, read receipts `✓`/`✓✓`), `ChatRoomsScreen` (All/Buying/Selling filters), `ChatConversationScreen`, and entry points on Home, Profile, and Property Detail.
+
 ## What's New in v2.1
 
 - **Listing Form Full Parity**: Sale / Rent toggle, deposit & minimum lease months, condo project/building fields, floors, year built, family size selector, sub-district, landmark, dynamic nearby places rows, and uploaded thumbnail previews with `×` remove buttons.
@@ -148,7 +152,7 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 
 Latest verified results:
 - `flutter analyze --no-fatal-infos`: **0 errors, 0 warnings**
-- `flutter test`: **24/24 passed** (including `CompareNotifier`, v2.1 models, and `security_test.dart`)
+- `flutter test`: **28/28 passed** (including `CompareNotifier`, v2.1 models, `security_test.dart`, and `chat_test.dart`)
 - `flutter build web`: **clean** (Wasm dry run passed)
 
 ---

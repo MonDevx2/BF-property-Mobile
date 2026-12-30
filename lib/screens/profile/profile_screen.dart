@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/chat_provider.dart';
 import '../../providers/core_providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -162,6 +163,31 @@ class ProfileScreen extends ConsumerWidget {
                     title: Text(l10n.tr('changePassword')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/change-password'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.chat_bubble_outline),
+                    title: Text(l10n.tr('chat')),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if ((ref.watch(chatRoomsProvider).value?.totalUnread ?? 0) > 0)
+                          Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEF4444),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${ref.watch(chatRoomsProvider).value!.totalUnread}',
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                    onTap: () => context.push('/chat'),
                   ),
                   const Divider(height: 1),
                   ListTile(
