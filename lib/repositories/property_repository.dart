@@ -160,4 +160,16 @@ class PropertyRepository {
       throw ApiException.fromDioError(e);
     }
   }
+
+  Future<int?> recordShare(String propertyId, String channel) async {
+    try {
+      final resp = await _client.dio.post(
+        '/properties/$propertyId/share',
+        data: {'channel': channel},
+      );
+      return (resp.data['data']?['share_count'] as num?)?.toInt();
+    } catch (_) {
+      return null;
+    }
+  }
 }

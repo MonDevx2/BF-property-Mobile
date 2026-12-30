@@ -4,6 +4,7 @@ class AppConfig {
   AppConfig._();
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String _envWebBaseUrl = String.fromEnvironment('WEB_BASE_URL');
 
   static String get apiBaseUrl {
     if (_envBaseUrl.isNotEmpty) {
@@ -14,6 +15,28 @@ class AppConfig {
     }
     return 'http://localhost:8080';
   }
+
+  static String get webBaseUrl {
+    if (_envWebBaseUrl.isNotEmpty) {
+      return _envWebBaseUrl.replaceAll(RegExp(r'/$'), '');
+    }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:3000';
+    }
+    return 'http://localhost:3000';
+  }
+
+  static String propertyShareUrl(String slug) =>
+      '$webBaseUrl/properties/${Uri.encodeComponent(slug)}';
+
+  static String propertyOgImageUrl(String slug) =>
+      '$webBaseUrl/properties/${Uri.encodeComponent(slug)}/opengraph-image';
+
+  static String agentShareUrl(String agentId) =>
+      '$webBaseUrl/agents/${Uri.encodeComponent(agentId)}';
+
+  static String agentOgImageUrl(String agentId) =>
+      '$webBaseUrl/agents/${Uri.encodeComponent(agentId)}/opengraph-image';
 
   static String get apiV1Url => '$apiBaseUrl/api/v1';
 

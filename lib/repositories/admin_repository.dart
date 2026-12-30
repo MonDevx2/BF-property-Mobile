@@ -89,4 +89,39 @@ class AdminRepository {
       throw ApiException.fromDioError(e);
     }
   }
+
+  Future<List<Map<String, dynamic>>> listBankRates() async {
+    try {
+      final resp = await _client.dio.get('/admin/bank-rates');
+      return (resp.data['data'] as List<dynamic>? ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> createBankRate(Map<String, dynamic> payload) async {
+    try {
+      await _client.dio.post('/admin/bank-rates', data: payload);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> updateBankRate(String id, Map<String, dynamic> payload) async {
+    try {
+      await _client.dio.put('/admin/bank-rates/$id', data: payload);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> deleteBankRate(String id) async {
+    try {
+      await _client.dio.delete('/admin/bank-rates/$id');
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/network/api_client.dart';
+import '../models/growth_models.dart';
 import '../repositories/admin_repository.dart';
 import '../repositories/alerts_repository.dart';
 import '../repositories/auth_repository.dart';
@@ -62,4 +63,8 @@ final chatRepositoryProvider = Provider<ChatRepository>(
 
 final growthRepositoryProvider = Provider<GrowthRepository>(
   (ref) => GrowthRepository(ref.watch(apiClientProvider)),
+);
+
+final bankRatesProvider = FutureProvider<List<BankInterestRate>>(
+  (ref) => ref.watch(growthRepositoryProvider).listBankRates(),
 );

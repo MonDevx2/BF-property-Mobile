@@ -3,13 +3,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/social_share.dart';
 import '../../models/exchange_rates.dart';
 import '../../models/growth_models.dart';
 import '../../providers/auth_provider.dart';
@@ -22,6 +22,7 @@ import '../../providers/settings_provider.dart';
 import '../../widgets/contact_owner_sheet.dart';
 import '../../widgets/loan_calculator_sheet.dart';
 import '../../widgets/property_card.dart';
+import '../../widgets/social_share_sheet.dart';
 
 final marketStatsProvider =
     FutureProvider.family<MarketStatsModel, String>((ref, slugOrId) {
@@ -41,6 +42,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
   final _pageCtrl = PageController();
   bool _showInside = false;
   int _imgIndex = 0;
+  int? _shareCountOverride;
 
   @override
   void dispose() {
@@ -57,6 +59,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
     final rates = fx.rates;
     final user = ref.watch(authProvider).value;
     final favIds = (ref.watch(favoritesProvider).value ?? []).map((e) => e.id).toSet();
+    final bankRates = ref.watch(bankRatesProvider).value ?? const <BankInterestRate>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tr('appName'))),
@@ -224,12 +227,40 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.share_outlined),
-                          onPressed: () => SharePlus.instance.share(
-                            ShareParams(
-                              text:
-                                  '${prop.name} - ${CurrencyFormatter.format(prop.price, settings.currency, customRates: rates)}',
-                            ),
-                          ),
+                          onPressed: () {
+                            final shareUrl = AppConfig.propertyShareUrl(prop.slug);
+                            final formattedPrice = CurrencyFormatter.format(
+                              prop.price,
+                              settings.currency,
+                              customRates: rates,
+                            );
+                            final payload = SocialShareHelper.buildPropertyCaption(
+                              property: prop,
+                              formattedPrice: '$formattedPrice${prop.isRent ? '/mo' : ''}',
+                              url: shareUrl,
+                              langCode: Localizations.localeOf(context).languageCode,
+                            );
+                            showSocialShareSheet(
+                              context,
+                              title: l10n.tr('shareSocial'),
+                              shareTitle: prop.name,
+                              shareUrl: shareUrl,
+                              ogImageUrl: AppConfig.propertyOgImageUrl(prop.slug),
+                              caption: payload.caption,
+                              hashtags: payload.hashtags,
+                              onChannelShared: (channel) async {
+                                final next = await ref
+                                    .read(propertyRepositoryProvider)
+                                    .recordShare(prop.id, channel);
+                                if (mounted) {
+                                  setState(() {
+                                    _shareCountOverride =
+                                        next ?? ((_shareCountOverride ?? prop.shareCount) + 1);
+                                  });
+                                }
+                              },
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -239,6 +270,13 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${prop.viewCount} ${l10n.tr('totalViews')} · '
+                      '${_shareCountOverride ?? prop.shareCount} ${l10n.tr('sharesCount')}',
+                      key: const Key('mobile_property_share_stats'),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -439,6 +477,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                           initialPrice: detail.value!.price.toDouble(),
                           currency: settings.currency,
                           rates: rates,
+                          bankRates: bankRates,
                         ),
                       ),
                     ),

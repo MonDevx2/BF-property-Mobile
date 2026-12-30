@@ -86,6 +86,7 @@ class OwnerAnalyticsModel {
   final int totalListings;
   final int verifiedListings;
   final int totalViews;
+  final int totalShares;
   final int totalFavorites;
   final int totalInquiries;
   final int pendingAppointments;
@@ -94,6 +95,7 @@ class OwnerAnalyticsModel {
     required this.totalListings,
     required this.verifiedListings,
     required this.totalViews,
+    this.totalShares = 0,
     required this.totalFavorites,
     required this.totalInquiries,
     required this.pendingAppointments,
@@ -104,6 +106,7 @@ class OwnerAnalyticsModel {
       totalListings: (json['total_listings'] as num?)?.toInt() ?? 0,
       verifiedListings: (json['verified_listings'] as num?)?.toInt() ?? 0,
       totalViews: (json['total_views'] as num?)?.toInt() ?? 0,
+      totalShares: (json['total_shares'] as num?)?.toInt() ?? 0,
       totalFavorites: (json['total_favorites'] as num?)?.toInt() ?? 0,
       totalInquiries: (json['total_inquiries'] as num?)?.toInt() ?? 0,
       pendingAppointments: (json['pending_appointments'] as num?)?.toInt() ?? 0,

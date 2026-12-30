@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/social_share.dart';
 import '../../models/property_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/core_providers.dart';
 import '../../providers/engagement_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/property_card.dart';
+import '../../widgets/social_share_sheet.dart';
 
 class MyListingsScreen extends ConsumerStatefulWidget {
   const MyListingsScreen({super.key});
@@ -203,6 +208,38 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
                                 icon: const Icon(Icons.mail_outline, size: 16),
                                 label: Text(l10n.tr('inquiries')),
                                 onPressed: () => context.push('/inquiries'),
+                              ),
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.share_outlined, size: 16),
+                                label: Text(l10n.tr('sharesCount')),
+                                onPressed: () {
+                                  final shareUrl = AppConfig.propertyShareUrl(prop.slug);
+                                  final priceText = CurrencyFormatter.format(
+                                    prop.price,
+                                    settings.currency,
+                                    customRates: rates,
+                                  );
+                                  final payload = SocialShareHelper.buildPropertyCaption(
+                                    property: prop,
+                                    formattedPrice: '$priceText${prop.isRent ? '/mo' : ''}',
+                                    url: shareUrl,
+                                    langCode: Localizations.localeOf(context).languageCode,
+                                  );
+                                  showSocialShareSheet(
+                                    context,
+                                    title: l10n.tr('shareSocial'),
+                                    shareTitle: prop.name,
+                                    shareUrl: shareUrl,
+                                    ogImageUrl: AppConfig.propertyOgImageUrl(prop.slug),
+                                    caption: payload.caption,
+                                    hashtags: payload.hashtags,
+                                    onChannelShared: (channel) {
+                                      ref
+                                          .read(propertyRepositoryProvider)
+                                          .recordShare(prop.id, channel);
+                                    },
+                                  );
+                                },
                               ),
                               IconButton(
                                 icon: const Icon(Icons.delete_outline, color: Colors.red),

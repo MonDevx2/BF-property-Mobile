@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/social_share.dart';
 import '../../models/growth_models.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/property_card.dart';
+import '../../widgets/social_share_sheet.dart';
 
 final agentProfileProvider =
     FutureProvider.family<AgentProfileResponse, String>((ref, id) {
@@ -27,9 +29,36 @@ class AgentProfileScreen extends ConsumerWidget {
     final profileAsync = ref.watch(agentProfileProvider(agentId));
     final settings = ref.watch(settingsProvider);
     final rates = ref.watch(currentRatesMapProvider);
+    final loadedAgent = profileAsync.value?.agent;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tr('agentProfile'))),
+      appBar: AppBar(
+        title: Text(l10n.tr('agentProfile')),
+        actions: [
+          if (loadedAgent != null)
+            IconButton(
+              tooltip: l10n.tr('shareAgentCert'),
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () {
+                final shareUrl = AppConfig.agentShareUrl(loadedAgent.id);
+                final payload = SocialShareHelper.buildAgentCaption(
+                  agent: loadedAgent,
+                  url: shareUrl,
+                  langCode: Localizations.localeOf(context).languageCode,
+                );
+                showSocialShareSheet(
+                  context,
+                  title: l10n.tr('shareAgentCert'),
+                  shareTitle: '${loadedAgent.displayName} | BF-property',
+                  shareUrl: shareUrl,
+                  ogImageUrl: AppConfig.agentOgImageUrl(loadedAgent.id),
+                  caption: payload.caption,
+                  hashtags: payload.hashtags,
+                );
+              },
+            ),
+        ],
+      ),
       body: profileAsync.when(
         data: (profile) {
           final agent = profile.agent;

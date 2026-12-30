@@ -187,3 +187,21 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 - **ผลทดสอบล่าสุด v2.3**: `flutter analyze --no-fatal-infos` **0 errors, 0 warnings** · `flutter test` **32/32 passed** · `flutter build web --dart-define=API_BASE_URL=http://localhost:8090` **ผ่านสมบูรณ์ (Wasm dry run succeeded)**
 
 
+
+---
+
+## 11. Social Media Share & Configurable Bank Mortgage Rates (v2.4)
+
+- **Config (`lib/core/config/app_config.dart`)**: เพิ่ม `webBaseUrl` (`--dart-define=WEB_BASE_URL`), `propertyShareUrl()`, `propertyOgImageUrl()`, `agentShareUrl()`, `agentOgImageUrl()`
+- **Models & Repositories**:
+  - เพิ่ม `BankInterestRate` ใน `lib/models/growth_models.dart` (`localizedName`, `localizedNote`, safe `brandColorValue`)
+  - เพิ่ม `shareCount` ใน `PropertyModel` และ `totalShares` ใน `OwnerAnalyticsModel`
+  - เพิ่ม `PropertyRepository.recordShare(propertyId, channel)`, `GrowthRepository.listBankRates()`, และ CRUD methods ใน `AdminRepository` (`listBankRates`, `createBankRate`, `updateBankRate`, `deleteBankRate`)
+  - เพิ่ม `bankRatesProvider` ใน `lib/providers/core_providers.dart` (prefetch ใน `PropertyDetailScreen.build()` เพื่อให้แสดงทันทีเมื่อเปิดชีท)
+- **Utilities & Widgets**:
+  - `lib/core/utils/social_share.dart` (`SocialShareHelper`): สร้าง `Uri.https(...)` สำหรับ LINE, Facebook, X, WhatsApp, Telegram พร้อมตรวจ `isValidShareUrl()` และสร้างแคปชัน 3 ภาษา (`th`/`en`/`zh`)
+  - `lib/widgets/social_share_sheet.dart`: Bottom sheet ใช้ซ้ำได้ใน `PropertyDetailScreen`, `MyListingsScreen`, และ `AgentProfileScreen`
+  - `lib/widgets/loan_calculator_sheet.dart`: เพิ่ม optional `bankRates` parameter (คงเป็น `StatefulWidget` เพื่อเข้ากันกับ widget tests ที่ไม่ครอบ `ProviderScope`), ชิปเลือกธนาคาร, `SegmentedButton` สลับโปร 3 ปี / ระยะยาว และรายการเปรียบเทียบค่างวดทุกธนาคาร
+  - `lib/screens/admin/admin_screen.dart`: ขยายเป็น 5 แท็บ เพิ่มแท็บ `Bank Rates` สำหรับ toggle `isActive` และ dialog แก้ไขอัตราดอกเบี้ย
+- **l10n & Tests (`test/v2_4_test.dart`)**: เพิ่ม key parity ครบ `en`/`th`/`zh` และเพิ่ม 5 unit/widget tests ใหม่
+- **ผลทดสอบล่าสุด v2.4**: `flutter analyze --no-fatal-infos` **0 errors, 0 warnings** · `flutter test` **37/37 passed** · `flutter build web --dart-define=API_BASE_URL=http://localhost:8090` **clean (Wasm dry run succeeded)**

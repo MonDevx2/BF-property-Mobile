@@ -8,12 +8,12 @@
 [![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](pubspec.yaml)
 [![Riverpod](https://img.shields.io/badge/State-Riverpod%203-0f2d5c)](lib/providers)
 [![GoRouter](https://img.shields.io/badge/Router-GoRouter%2018-0d9488)](lib/router/app_router.dart)
-[![Tests](https://img.shields.io/badge/Tests-32%2F32%20Passing-16a34a)](#testing--builds)
+[![Tests](https://img.shields.io/badge/Tests-37%2F37%20Passing-16a34a)](#testing--builds)
 [![Security](https://img.shields.io/badge/MASVS-Hardened-059669)](#whats-new-in-v21)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Zero Firebase · Native email/password auth · Rich Real-Time Chat · Agent Profiles · Market Price Benchmark · 360° Tour · Real-time THB/USD/CNY FX · LINE Seed Sans TH
+Zero Firebase · Native email/password auth · Rich Real-Time Chat · Social Media Share & Agent Certificates · Configurable Bank Mortgage Rates · Market Benchmark · 360° Tour · Real-time THB/USD/CNY FX · LINE Seed Sans TH
 
 [Preview](#preview) · [Documentation](#documentation) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Testing & Builds](#testing--builds)
 

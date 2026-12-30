@@ -77,4 +77,15 @@ class GrowthRepository {
       throw ApiException.fromDioError(e);
     }
   }
+
+  Future<List<BankInterestRate>> listBankRates() async {
+    try {
+      final resp = await _client.dio.get('/reference/bank-rates');
+      return (resp.data['data'] as List<dynamic>? ?? const [])
+          .map((e) => BankInterestRate.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
 }

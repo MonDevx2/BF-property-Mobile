@@ -4,17 +4,20 @@ import '../core/l10n/app_localizations.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/currency_formatter.dart';
 import '../core/utils/loan_calculator.dart';
+import '../models/growth_models.dart';
 
 class LoanCalculatorSheet extends StatefulWidget {
   final double initialPrice;
   final String currency;
   final Map<String, double>? rates;
+  final List<BankInterestRate> bankRates;
 
   const LoanCalculatorSheet({
     super.key,
     required this.initialPrice,
     required this.currency,
     this.rates,
+    this.bankRates = const [],
   });
 
   @override
@@ -27,6 +30,9 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
   double _downPct = 15;
   double _interest = 5.5;
   int _years = 30;
+  String _selectedBankCode = 'CUSTOM';
+  bool _usePromo = true;
+  bool _showCompare = false;
 
   @override
   void initState() {
@@ -34,6 +40,10 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
     _priceCtrl = TextEditingController(
       text: widget.initialPrice.round().toString(),
     );
+    if (widget.bankRates.isNotEmpty) {
+      _selectedBankCode = widget.bankRates.first.code;
+      _interest = widget.bankRates.first.promoRate3y;
+    }
   }
 
   @override
@@ -42,9 +52,20 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
     super.dispose();
   }
 
+  void _selectBank(BankInterestRate bank) {
+    setState(() {
+      _selectedBankCode = bank.code;
+      _interest = _usePromo ? bank.promoRate3y : bank.effectiveRate;
+      if (_years > bank.maxTermYears) {
+        _years = bank.maxTermYears;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final langCode = Localizations.localeOf(context).languageCode;
     final price = double.tryParse(_priceCtrl.text.trim()) ?? widget.initialPrice;
     final res = LoanCalculator.calculate(
       propertyPrice: price,
@@ -56,6 +77,26 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
     final principalFrac = (res.loanAmount / totalCost).clamp(0.0, 1.0);
     final principalPct = (principalFrac * 100).round();
     final interestPct = 100 - principalPct;
+
+    BankInterestRate? selectedBank;
+    for (final b in widget.bankRates) {
+      if (b.code == _selectedBankCode) {
+        selectedBank = b;
+        break;
+      }
+    }
+
+    final comparisons = widget.bankRates.map((bank) {
+      final appliedRate = _usePromo ? bank.promoRate3y : bank.effectiveRate;
+      final calc = LoanCalculator.calculate(
+        propertyPrice: price,
+        downPaymentPercent: _downPct,
+        annualInterestPercent: appliedRate,
+        years: _years > bank.maxTermYears ? bank.maxTermYears : _years,
+      );
+      return (bank: bank, appliedRate: appliedRate, monthly: calc.monthlyPayment);
+    }).toList()
+      ..sort((a, b) => a.monthly.compareTo(b.monthly));
 
     return Padding(
       padding: EdgeInsets.only(
@@ -86,6 +127,111 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
                     fontWeight: FontWeight.w700,
                   ),
             ),
+            if (widget.bankRates.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.tr('selectBankRate'),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ),
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment<bool>(value: true, label: Text(l10n.tr('promo3y'))),
+                      ButtonSegment<bool>(value: false, label: Text(l10n.tr('longTermRate'))),
+                    ],
+                    selected: {_usePromo},
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onSelectionChanged: (sel) {
+                      final nextPromo = sel.first;
+                      setState(() {
+                        _usePromo = nextPromo;
+                        if (selectedBank != null) {
+                          _interest = nextPromo
+                              ? selectedBank.promoRate3y
+                              : selectedBank.effectiveRate;
+                        }
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final bank in widget.bankRates) ...[
+                      ChoiceChip(
+                        key: Key('bank_chip_${bank.code}'),
+                        avatar: CircleAvatar(
+                          radius: 6,
+                          backgroundColor: Color(bank.brandColorValue),
+                        ),
+                        label: Text(
+                          '${bank.code} ${(_usePromo ? bank.promoRate3y : bank.effectiveRate).toStringAsFixed(2)}%',
+                        ),
+                        selected: _selectedBankCode == bank.code,
+                        onSelected: (_) => _selectBank(bank),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    ChoiceChip(
+                      label: Text(l10n.tr('customRate')),
+                      selected: _selectedBankCode == 'CUSTOM',
+                      onSelected: (_) => setState(() => _selectedBankCode = 'CUSTOM'),
+                    ),
+                  ],
+                ),
+              ),
+              if (selectedBank != null) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest
+                        .withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: Color(selectedBank.brandColorValue).withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        selectedBank.localizedName(langCode),
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'MRR ${selectedBank.mrrRate.toStringAsFixed(3)}% · '
+                        '${l10n.tr('maxLtv')} ${selectedBank.maxLtvPercent}% · '
+                        '${l10n.tr('maxTerm')} ${selectedBank.maxTermYears}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      if (selectedBank.localizedNote(langCode).isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          selectedBank.localizedNote(langCode),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
             const SizedBox(height: 16),
             TextField(
               controller: _priceCtrl,
@@ -117,20 +263,23 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
               divisions: 80,
               onChanged: (v) => setState(() => _downPct = v),
             ),
-            Text('${l10n.tr('interestRate')}: ${_interest.toStringAsFixed(1)}%'),
+            Text('${l10n.tr('interestRate')}: ${_interest.toStringAsFixed(2)}%'),
             Slider(
-              value: _interest,
+              value: _interest.clamp(0.0, 15.0),
               min: 0,
               max: 15,
-              divisions: 150,
-              onChanged: (v) => setState(() => _interest = v),
+              divisions: 300,
+              onChanged: (v) => setState(() {
+                _selectedBankCode = 'CUSTOM';
+                _interest = v;
+              }),
             ),
             Text('${l10n.tr('loanYears')}: $_years'),
             Slider(
-              value: _years.toDouble(),
+              value: _years.toDouble().clamp(1.0, 40.0),
               min: 1,
-              max: 35,
-              divisions: 34,
+              max: 40,
+              divisions: 39,
               onChanged: (v) => setState(() => _years = v.round()),
             ),
             const SizedBox(height: 10),
@@ -213,6 +362,108 @@ class _LoanCalculatorSheetState extends State<LoanCalculatorSheet> {
                 ),
               ],
             ),
+            if (comparisons.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              InkWell(
+                key: const Key('compare_all_banks_toggle'),
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => setState(() => _showCompare = !_showCompare),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${l10n.tr('compareAllBanks')} (${comparisons.length})',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Icon(_showCompare ? Icons.expand_less : Icons.expand_more),
+                    ],
+                  ),
+                ),
+              ),
+              if (_showCompare) ...[
+                for (var i = 0; i < comparisons.length; i++)
+                  InkWell(
+                    onTap: () => _selectBank(comparisons[i].bank),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        color: _selectedBankCode == comparisons[i].bank.code
+                            ? AppTheme.navy.withValues(alpha: 0.08)
+                            : Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest
+                                .withValues(alpha: 0.35),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 5,
+                            backgroundColor: Color(comparisons[i].bank.brandColorValue),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        comparisons[i].bank.localizedName(langCode),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
+                                      ),
+                                    ),
+                                    if (i == 0) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF059669),
+                                          borderRadius: BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          l10n.tr('lowestPayment'),
+                                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                Text(
+                                  '${comparisons[i].appliedRate.toStringAsFixed(2)}% · MRR ${comparisons[i].bank.mrrRate.toStringAsFixed(3)}%',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            CurrencyFormatter.format(
+                              comparisons[i].monthly,
+                              widget.currency,
+                              customRates: widget.rates,
+                            ),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.teal,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Text(
+                  l10n.tr('bankDisclaimer'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+                ),
+              ],
+            ],
           ],
         ),
       ),
@@ -241,7 +492,7 @@ class _StatTile extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),

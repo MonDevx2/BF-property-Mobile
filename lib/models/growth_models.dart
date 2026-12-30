@@ -229,3 +229,67 @@ class PushSubscriptionModel {
     );
   }
 }
+
+class BankInterestRate {
+  final String id;
+  final String code;
+  final String nameTh;
+  final String nameEn;
+  final String brandColor;
+  final double mrrRate;
+  final double promoRate3y;
+  final double effectiveRate;
+  final int maxLtvPercent;
+  final int maxTermYears;
+  final String noteTh;
+  final String noteEn;
+  final bool isActive;
+  final int sortOrder;
+
+  const BankInterestRate({
+    required this.id,
+    required this.code,
+    required this.nameTh,
+    required this.nameEn,
+    this.brandColor = '#1E4598',
+    required this.mrrRate,
+    required this.promoRate3y,
+    required this.effectiveRate,
+    this.maxLtvPercent = 90,
+    this.maxTermYears = 30,
+    this.noteTh = '',
+    this.noteEn = '',
+    this.isActive = true,
+    this.sortOrder = 0,
+  });
+
+  String localizedName(String langCode) => langCode == 'th' ? nameTh : nameEn;
+  String localizedNote(String langCode) => langCode == 'th' ? noteTh : noteEn;
+
+  int get brandColorValue {
+    final cleaned = brandColor.trim().replaceFirst('#', '');
+    if (cleaned.length == 6 && RegExp(r'^[0-9A-Fa-f]{6}$').hasMatch(cleaned)) {
+      return int.parse('FF$cleaned', radix: 16);
+    }
+    return 0xFF1E4598;
+  }
+
+  factory BankInterestRate.fromJson(Map<String, dynamic> json) {
+    return BankInterestRate(
+      id: json['id'] as String? ?? '',
+      code: json['code'] as String? ?? '',
+      nameTh: json['name_th'] as String? ?? '',
+      nameEn: json['name_en'] as String? ?? '',
+      brandColor: json['brand_color'] as String? ?? '#1E4598',
+      mrrRate: (json['mrr_rate'] as num?)?.toDouble() ?? 0.0,
+      promoRate3y: (json['promo_rate_3y'] as num?)?.toDouble() ?? 0.0,
+      effectiveRate: (json['effective_rate'] as num?)?.toDouble() ?? 0.0,
+      maxLtvPercent: (json['max_ltv_percent'] as num?)?.toInt() ?? 90,
+      maxTermYears: (json['max_term_years'] as num?)?.toInt() ?? 30,
+      noteTh: json['note_th'] as String? ?? '',
+      noteEn: json['note_en'] as String? ?? '',
+      isActive: json['is_active'] as bool? ?? true,
+      sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+    );
+  }
+}

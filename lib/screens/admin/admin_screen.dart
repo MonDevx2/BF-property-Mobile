@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../models/engagement_models.dart';
+import '../../models/growth_models.dart';
 import '../../providers/core_providers.dart';
 
 class AdminScreen extends ConsumerStatefulWidget {
@@ -17,23 +18,86 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
 
   void _refresh() => setState(() => _reloadTick++);
 
+  Future<void> _editBankRate(BankInterestRate bank) async {
+    final promoCtrl = TextEditingController(text: bank.promoRate3y.toString());
+    final effCtrl = TextEditingController(text: bank.effectiveRate.toString());
+    final mrrCtrl = TextEditingController(text: bank.mrrRate.toString());
+    final ltvCtrl = TextEditingController(text: bank.maxLtvPercent.toString());
+    final termCtrl = TextEditingController(text: bank.maxTermYears.toString());
+    final noteThCtrl = TextEditingController(text: bank.noteTh);
+    final noteEnCtrl = TextEditingController(text: bank.noteEn);
+    final repo = ref.read(adminRepositoryProvider);
+
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${bank.code} — ${bank.nameTh}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: promoCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '3Y Promo (%)')),
+              TextField(controller: effCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Long-Term (%)')),
+              TextField(controller: mrrCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'MRR (%)')),
+              TextField(controller: ltvCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max LTV (%)')),
+              TextField(controller: termCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max Term (yrs)')),
+              TextField(controller: noteThCtrl, decoration: const InputDecoration(labelText: 'Note (TH)')),
+              TextField(controller: noteEnCtrl, decoration: const InputDecoration(labelText: 'Note (EN)')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+
+    if (save == true) {
+      await repo.updateBankRate(bank.id, {
+        'code': bank.code,
+        'name_th': bank.nameTh,
+        'name_en': bank.nameEn,
+        'brand_color': bank.brandColor,
+        'promo_rate_3y': double.tryParse(promoCtrl.text.trim()) ?? bank.promoRate3y,
+        'effective_rate': double.tryParse(effCtrl.text.trim()) ?? bank.effectiveRate,
+        'mrr_rate': double.tryParse(mrrCtrl.text.trim()) ?? bank.mrrRate,
+        'max_ltv_percent': int.tryParse(ltvCtrl.text.trim()) ?? bank.maxLtvPercent,
+        'max_term_years': int.tryParse(termCtrl.text.trim()) ?? bank.maxTermYears,
+        'note_th': noteThCtrl.text.trim(),
+        'note_en': noteEnCtrl.text.trim(),
+        'is_active': bank.isActive,
+        'sort_order': bank.sortOrder,
+      });
+      _refresh();
+    }
+    promoCtrl.dispose();
+    effCtrl.dispose();
+    mrrCtrl.dispose();
+    ltvCtrl.dispose();
+    termCtrl.dispose();
+    noteThCtrl.dispose();
+    noteEnCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final repo = ref.read(adminRepositoryProvider);
 
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.tr('adminPanel')),
-          bottom: const TabBar(
+          bottom: TabBar(
             isScrollable: true,
             tabs: [
-              Tab(text: 'Overview'),
-              Tab(text: 'Properties'),
-              Tab(text: 'Reports'),
-              Tab(text: 'Users'),
+              const Tab(text: 'Overview'),
+              const Tab(text: 'Properties'),
+              const Tab(text: 'Reports'),
+              const Tab(text: 'Users'),
+              Tab(text: l10n.tr('bankRates')),
             ],
           ),
         ),
@@ -165,6 +229,65 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                       title: Text(u.displayName),
                       subtitle: Text('${u.email} • ${u.listingCount} listings'),
                       trailing: Chip(label: Text(u.role)),
+                    );
+                  },
+                );
+              },
+            ),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: repo.listBankRates(),
+              builder: (_, snap) {
+                if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+                final items = snap.data!.map(BankInterestRate.fromJson).toList();
+                return ListView.builder(
+                  itemCount: items.length,
+                  itemBuilder: (_, i) {
+                    final b = items[i];
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: Color(b.brandColorValue),
+                        child: Text(
+                          b.code.length > 3 ? b.code.substring(0, 3) : b.code,
+                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      title: Text('${b.code} · ${b.nameTh}'),
+                      subtitle: Text(
+                        '3Y ${b.promoRate3y.toStringAsFixed(2)}% · '
+                        'Long ${b.effectiveRate.toStringAsFixed(2)}% · '
+                        'MRR ${b.mrrRate.toStringAsFixed(3)}% · '
+                        'LTV ${b.maxLtvPercent}%',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Switch(
+                            value: b.isActive,
+                            onChanged: (v) async {
+                              await repo.updateBankRate(b.id, {
+                                'code': b.code,
+                                'name_th': b.nameTh,
+                                'name_en': b.nameEn,
+                                'brand_color': b.brandColor,
+                                'mrr_rate': b.mrrRate,
+                                'promo_rate_3y': b.promoRate3y,
+                                'effective_rate': b.effectiveRate,
+                                'max_ltv_percent': b.maxLtvPercent,
+                                'max_term_years': b.maxTermYears,
+                                'note_th': b.noteTh,
+                                'note_en': b.noteEn,
+                                'is_active': v,
+                                'sort_order': b.sortOrder,
+                              });
+                              _refresh();
+                            },
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _editBankRate(b),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 );

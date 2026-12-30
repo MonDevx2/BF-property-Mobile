@@ -79,6 +79,7 @@ class PropertyModel {
   final String contactEmail;
   final String ownerName;
   final int viewCount;
+  final int shareCount;
   final bool isFavorite;
   final String createdAt;
   final String updatedAt;
@@ -128,6 +129,7 @@ class PropertyModel {
     required this.contactEmail,
     required this.ownerName,
     required this.viewCount,
+    this.shareCount = 0,
     this.isFavorite = false,
     required this.createdAt,
     required this.updatedAt,
@@ -197,6 +199,7 @@ class PropertyModel {
       contactEmail: json['contact_email'] as String? ?? '',
       ownerName: json['owner_name'] as String? ?? '',
       viewCount: (json['view_count'] as num?)?.toInt() ?? 0,
+      shareCount: (json['share_count'] as num?)?.toInt() ?? 0,
       isFavorite: json['is_favorite'] as bool? ?? false,
       createdAt: json['created_at'] as String? ?? '',
       updatedAt: json['updated_at'] as String? ?? '',
