@@ -1,34 +1,83 @@
-//User Model
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class UserModel {
-  String uid;
-  String email;
-  String displayName;
-  String photoURL;
-  String lastSignInTime;
-  Timestamp createdAt;
-  List<dynamic> favorite;
-  UserModel(
-      {this.uid, this.email, this.displayName, this.photoURL, this.favorite,this.createdAt,this.lastSignInTime});
+  final String id;
+  final String email;
+  final String displayName;
+  final String? photoUrl;
+  final String? phone;
+  final int? gender;
+  final String? birthday;
+  final String role;
+  final String? lastSignInAt;
+  final String createdAt;
+  final List<String> favoriteIds;
 
-  factory UserModel.fromMap(Map data) {
+  const UserModel({
+    required this.id,
+    required this.email,
+    required this.displayName,
+    this.photoUrl,
+    this.phone,
+    this.gender,
+    this.birthday,
+    this.role = 'user',
+    this.lastSignInAt,
+    required this.createdAt,
+    this.favoriteIds = const [],
+  });
+
+  factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-        uid: data['uid'] ,
-        email: data['email'] ?? "",
-        displayName: data['displayName'] ?? "",
-        photoURL: data['photoURL'] ?? "",
-        favorite: data['favorite'] ?? [],
-        createdAt: data['createdAt'] ?? "",
-        lastSignInTime:data['lastSignInTime']??'');
+      id: json['id'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      displayName: json['display_name'] as String? ?? '',
+      photoUrl: json['photo_url'] as String?,
+      phone: json['phone'] as String?,
+      gender: (json['gender'] as num?)?.toInt(),
+      birthday: json['birthday'] as String?,
+      role: json['role'] as String? ?? 'user',
+      lastSignInAt: json['last_sign_in_at'] as String?,
+      createdAt: json['created_at'] as String? ?? '',
+      favoriteIds: (json['favorite_ids'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+    );
   }
 
   Map<String, dynamic> toJson() => {
-        "uid": uid,
-        "email": email,
-        "displayName": displayName,
-        "photoURL": photoURL,
-        "createdAt": createdAt,
-        "lastSignInTime":lastSignInTime
+        'id': id,
+        'email': email,
+        'display_name': displayName,
+        'photo_url': photoUrl,
+        'phone': phone,
+        'gender': gender,
+        'birthday': birthday,
+        'role': role,
+        'last_sign_in_at': lastSignInAt,
+        'created_at': createdAt,
+        'favorite_ids': favoriteIds,
       };
+
+  UserModel copyWith({
+    String? displayName,
+    String? photoUrl,
+    String? phone,
+    int? gender,
+    String? birthday,
+    List<String>? favoriteIds,
+  }) {
+    return UserModel(
+      id: id,
+      email: email,
+      displayName: displayName ?? this.displayName,
+      photoUrl: photoUrl ?? this.photoUrl,
+      phone: phone ?? this.phone,
+      gender: gender ?? this.gender,
+      birthday: birthday ?? this.birthday,
+      role: role,
+      lastSignInAt: lastSignInAt,
+      createdAt: createdAt,
+      favoriteIds: favoriteIds ?? this.favoriteIds,
+    );
+  }
 }

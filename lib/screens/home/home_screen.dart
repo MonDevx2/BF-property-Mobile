@@ -1,0 +1,443 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../models/exchange_rates.dart';
+import '../../models/search_filter.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/exchange_rates_provider.dart';
+import '../../providers/properties_provider.dart';
+import '../../providers/settings_provider.dart';
+import '../../widgets/property_card.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  void _showCurrencySheet(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => const _CurrencySheet(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final user = ref.watch(authProvider).value;
+    final settings = ref.watch(settingsProvider);
+    final rates = ref.watch(currentRatesMapProvider);
+    final recommended = ref.watch(recommendedPropertiesProvider);
+    final favorites = ref.watch(favoritesProvider).value ?? [];
+    final favIds = favorites.map((e) => e.id).toSet();
+
+    void openSearchWith(SearchFilter filter) {
+      ref.read(searchFilterProvider.notifier).update(filter);
+      context.go('/search');
+    }
+
+    final types = [
+      (type: 1, title: l10n.tr('singleHouse'), asset: 'assets/images/type-house-img1.jpg'),
+      (type: 2, title: l10n.tr('townhouse'), asset: 'assets/images/type-house-img2.jpg'),
+      (type: 3, title: l10n.tr('condo'), asset: 'assets/images/type-condo.jpg'),
+    ];
+
+    const provinces = [
+      'กรุงเทพมหานคร',
+      'เชียงใหม่',
+      'ชลบุรี',
+      'ระยอง',
+      'เชียงราย',
+      'ภูเก็ต',
+    ];
+
+    final currSym = CurrencyFormatter.symbols[settings.currency] ?? '฿';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: AppTheme.navy,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.apartment, color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              l10n.tr('appName'),
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.navy, fontSize: 18),
+            ),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: ActionChip(
+              avatar: const Icon(Icons.currency_exchange, size: 15, color: AppTheme.teal),
+              label: Text(
+                '$currSym ${settings.currency}',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _showCurrencySheet(context, ref),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.tr('settings'),
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(recommendedPropertiesProvider);
+          await ref.read(exchangeRatesProvider.notifier).refresh(force: true);
+          if (user != null) await ref.read(favoritesProvider.notifier).refresh();
+        },
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0A2146), AppTheme.navy, AppTheme.teal],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.navy.withValues(alpha: 0.18),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user != null
+                        ? '${l10n.tr('welcome')}, ${user.displayName}'
+                        : l10n.tr('onboard1Title'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.tr('onboard1Desc'),
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13.5),
+                  ),
+                  const SizedBox(height: 16),
+                  Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => context.go('/search'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.search, color: AppTheme.navy),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.tr('searchHint'),
+                                style: const TextStyle(color: Color(0xFF64748B), fontSize: 14),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: AppTheme.navy.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.tune, size: 16, color: AppTheme.navy),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              l10n.tr('browseType'),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 112,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: types.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, i) {
+                  final t = types[i];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => openSearchWith(SearchFilter(propertyType: t.type)),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Stack(
+                        children: [
+                          Image.asset(t.asset, width: 152, height: 112, fit: BoxFit.cover),
+                          Container(
+                            width: 152,
+                            height: 112,
+                            alignment: Alignment.bottomLeft,
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.black.withValues(alpha: 0.76),
+                                ],
+                              ),
+                            ),
+                            child: Text(
+                              t.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              l10n.tr('popularProvinces'),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: provinces
+                  .map(
+                    (prov) => ActionChip(
+                      label: Text(prov),
+                      onPressed: () => openSearchWith(SearchFilter(province: prov)),
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  l10n.tr('recommended'),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                TextButton(
+                  onPressed: () => openSearchWith(const SearchFilter(sort: 'popular')),
+                  child: Text(l10n.tr('seeAll')),
+                ),
+              ],
+            ),
+            recommended.when(
+              data: (items) {
+                if (items.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    child: Center(child: Text(l10n.tr('noResults'))),
+                  );
+                }
+                return SizedBox(
+                  height: 288,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (_, i) {
+                      final prop = items[i];
+                      final isFav = favIds.contains(prop.id) || prop.isFavorite;
+                      return SizedBox(
+                        width: 248,
+                        child: PropertyCard(
+                          property: prop,
+                          compact: true,
+                          currency: settings.currency,
+                          rates: rates,
+                          isFavorite: isFav,
+                          onTap: () => context.push('/property/${prop.slug}'),
+                          onFavoriteTap: () async {
+                            if (user == null) {
+                              context.push('/signin');
+                              return;
+                            }
+                            try {
+                              await ref.read(favoritesProvider.notifier).toggle(prop);
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString())),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+              loading: () => const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (err, _) => Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(err.toString()),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CurrencySheet extends ConsumerStatefulWidget {
+  const _CurrencySheet();
+
+  @override
+  ConsumerState<_CurrencySheet> createState() => _CurrencySheetState();
+}
+
+class _CurrencySheetState extends ConsumerState<_CurrencySheet> {
+  bool _loading = false;
+
+  Future<void> _refresh() async {
+    setState(() => _loading = true);
+    try {
+      await ref.read(exchangeRatesProvider.notifier).refresh(force: true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final fx = ref.watch(exchangeRatesProvider).value ?? ExchangeRates.fallback();
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  l10n.tr('currency'),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: (fx.isLive ? const Color(0xFF16A34A) : Colors.orange).withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    fx.isLive ? l10n.tr('liveRates') : l10n.tr('fxFallback'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: fx.isLive ? const Color(0xFF15803D) : Colors.orange.shade800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'THB', label: Text('฿ THB')),
+                  ButtonSegment(value: 'USD', label: Text(r'$ USD')),
+                  ButtonSegment(value: 'CNY', label: Text('¥ CNY')),
+                ],
+                selected: {settings.currency},
+                onSelectionChanged: (s) {
+                  final next = s.first;
+                  ref.read(settingsProvider.notifier).setCurrency(next);
+                  if (next != 'THB') _refresh();
+                },
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(fx.rateLine('USD'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(fx.rateLine('CNY'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${l10n.tr('fxSource')}: ${fx.source}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _loading ? null : _refresh,
+                icon: _loading
+                    ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.refresh, size: 18),
+                label: Text(l10n.tr('refreshRates')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
