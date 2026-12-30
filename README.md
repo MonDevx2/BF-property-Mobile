@@ -8,12 +8,12 @@
 [![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](pubspec.yaml)
 [![Riverpod](https://img.shields.io/badge/State-Riverpod%203-0f2d5c)](lib/providers)
 [![GoRouter](https://img.shields.io/badge/Router-GoRouter%2018-0d9488)](lib/router/app_router.dart)
-[![Tests](https://img.shields.io/badge/Tests-43%2F43%20Passing-16a34a)](#testing--builds)
+[![Tests](https://img.shields.io/badge/Tests-44%2F44%20Passing-16a34a)](#testing--builds)
 [![Security](https://img.shields.io/badge/MASVS-Hardened-059669)](#whats-new-in-v21)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Zero Firebase · Native email/password auth · 4-Mode Financial Suite · Transit Radius & Map Clustering · QR Brochure · Price History & Verified Reviews · Agent CRM (.ics) · Rich Real-Time Chat · Real-time THB/USD/CNY FX · LINE Seed Sans TH
+Zero Firebase · Native email/password auth · Floating Pill Navbar · 4-Mode Financial Suite · Transit Radius & Map Clustering · QR Brochure · Price History & Verified Reviews · Agent CRM (.ics) · Rich Real-Time Chat · Real-time THB/USD/CNY FX · LINE Seed Sans TH
 
 [Preview](#preview) · [Documentation](#documentation) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Testing & Builds](#testing--builds)
 
@@ -35,8 +35,8 @@ User guides and developer technical documentation are intentionally separated:
 
 | Audience | Markdown | PDF (Thai) |
 | :--- | :--- | :--- |
-| **End Users** (Onboarding, Search, Loan Sheet, 100% Complete Listing Stepper, Rich Chat, Agents, 360° Tour) | [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | [docs/BF-property-Mobile-User-Manual-TH.pdf](docs/BF-property-Mobile-User-Manual-TH.pdf) |
-| **Developers** (Architecture, Packages, Folder Structure, `API_BASE_URL`, Auth/401 Refresh, v2.3 Routes & WS) | [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md) | [docs/BF-property-Mobile-Technical-Docs-TH.pdf](docs/BF-property-Mobile-Technical-Docs-TH.pdf) |
+| **End Users** (Onboarding, Search, Financial Suite, Listing Stepper, QR Brochure, CRM, Rich Chat, Agents) | [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | [docs/BF-property-Mobile-User-Manual-TH.pdf](docs/BF-property-Mobile-User-Manual-TH.pdf) |
+| **Developers** (Architecture, Packages, Folder Structure, `API_BASE_URL`, Auth/401 Refresh, v2.5 Routes, Floating Pill Nav & WS) | [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md) | [docs/BF-property-Mobile-Technical-Docs-TH.pdf](docs/BF-property-Mobile-Technical-Docs-TH.pdf) |
 
 > Backend API & Web platform: [`MonDevx2/BF-property`](https://github.com/MonDevx2/BF-property) (Rust Axum 0.8 + PostgreSQL 17 + Next.js 16 SSR).
 
@@ -74,12 +74,12 @@ BF-property-Mobile/
 │   ├── repositories/    # admin, alerts (push devices), auth, chat (rich/block/report), favorite, growth, inquiry, property, token_storage, user
 │   ├── router/          # app_router.dart (25 GoRoutes + 5-tab shell)
 │   ├── screens/         # onboarding, auth, home, search, property_detail, agent, chat, crm, listing_form, my_listings, favorites, profile, settings, contact, terms
-│   └── widgets/         # property_card, loan_calculator_sheet (4-mode), qr_code_view, social_share_sheet, contact_owner_sheet
+│   └── widgets/         # bf_bottom_nav_bar, property_card, loan_calculator_sheet (4-mode), qr_code_view, social_share_sheet, contact_owner_sheet
 ├── assets/
 │   ├── fonts/           # LINESeedSansTH-{Thin,Regular,Bold,ExtraBold,Black}.ttf + LICENSE.txt
 │   ├── icons/           # SVG icons
 │   └── images/          # Copyright-free vector illustrations
-├── test/                # models, providers, utils, widgets, security, chat, v2_3, v2_4, v2_5 tests (43 tests)
+├── test/                # models, providers, utils, widgets, security, chat, v2_3, v2_4, v2_5 tests (44 tests)
 ├── docs/                # Separated User Manual & Technical Docs (MD + TH PDFs + screenshots)
 └── pubspec.yaml · analysis_options.yaml · .env.example · LICENSE
 ```
@@ -167,16 +167,16 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 - **OWASP MASVS Security Hardening**: Restricted Android cleartext traffic via `network_security_config.xml`, disabled `allowBackup`, hardened `flutter_secure_storage` v11 options, added `ApiClient` same-origin Bearer guard + `Completer` refresh lock, hardened `AppConfig.resolveImageUrl()`, and added GoRouter auth/admin route guards.
 - **GitHub Actions CI**: Automated `flutter analyze --no-fatal-infos` and `flutter test` on every push/PR (`.github/workflows/ci.yml`).
 
-Latest verified results (v2.3):
+Latest verified results (v2.5):
 - `flutter analyze --no-fatal-infos`: **0 errors, 0 warnings**
-- `flutter test`: **32/32 passed** (including `v2_3_test.dart` for URL sanitization, l10n key parity, rich chat/agent/market models, and gold Featured badge)
+- `flutter test`: **44/44 passed** (including `v2_5_test.dart` for financial tools, ISO/IEC 18004 QR format bits, transit/review/CRM models, 4-mode `LoanCalculatorSheet`, and `BfBottomNavBar`)
 - `flutter build web`: **clean** (Wasm dry run succeeded)
 
 ---
 
 ## Branching & Releases
 
-- `master` — Current BF-property Mobile v2.3 release
+- `master` — Current BF-property Mobile v2.5 release
 - `v1-legacy` (tag) — Backup snapshot of legacy Flutter codebase
 - `feat/flutter-v2-full-features` — Merged feature branch
 

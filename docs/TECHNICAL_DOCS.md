@@ -227,6 +227,7 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 - `agent_profile_screen.dart`: Verified-interaction-only `AgentReviewsSection` with interactive 1–5★ review composer when `canReview` is true.
 
 ### 3. Verified Test & Build Totals (v2.5)
+- **Navigation Shell Polish**: Replaced stock `NavigationBar` with custom floating pill [`BfBottomNavBar`](../lib/widgets/bf_bottom_nav_bar.dart) (animated teal top bar, dark-mode surface, `FittedBox(fit: BoxFit.scaleDown)` zero-truncation scaling for `TH/EN/ZH`) and redesigned `HomeScreen` AppBar with gradient logo badge, compact currency capsule, and rounded-square tinted action pills.
 - `flutter analyze --no-fatal-infos`: **0 errors, 0 warnings**.
-- `flutter test`: **43/43 passed** (including `test/v2_5_test.dart` covering financial formulas, QR format info bits, model JSON/filter serialization, and 4-mode `LoanCalculatorSheet` widget switching).
+- `flutter test`: **44/44 passed** (including `test/v2_5_test.dart` covering financial formulas, QR format info bits, model JSON/filter serialization, 4-mode `LoanCalculatorSheet`, and `BfBottomNavBar` widget tests).
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8090`: exit 0 (`✓ Built build/web`).
