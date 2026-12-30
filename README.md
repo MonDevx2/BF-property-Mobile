@@ -1,60 +1,164 @@
-# BF-property Mobile v2
+<div align="center">
 
-Modernized Flutter 3.50 / Dart 3 real estate application connected directly to the **BF-property v2 Rust + PostgreSQL API** — no Firebase, no Facebook Login.
+# BF-property Mobile
 
-- **คู่มือการใช้งานฉบับภาษาไทย (PDF)**: [docs/BF-property-Mobile-User-Manual-TH.pdf](docs/BF-property-Mobile-User-Manual-TH.pdf)
-- **คู่มือการใช้งานฉบับภาษาไทย (Markdown + ภาพหน้าจอ)**: [docs/USER_MANUAL.md](docs/USER_MANUAL.md)
-- **Assets**: All property-type images and API-seeded listing images are **100% copyright-free synthetic architectural vector illustrations** (zero real/copyrighted photos; legacy `screenshot/` folder removed).
+**Cross-platform Flutter 3.50 real estate application powered by the BF-property v2 Rust + PostgreSQL API**
 
-<img src="docs/screenshots/mobile_home.png" alt="BF-property Mobile Preview" width="260" />
+[![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)](pubspec.yaml)
+[![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](pubspec.yaml)
+[![Riverpod](https://img.shields.io/badge/State-Riverpod%203-0f2d5c)](lib/providers)
+[![GoRouter](https://img.shields.io/badge/Router-GoRouter%2018-0d9488)](lib/router/app_router.dart)
+[![Tests](https://img.shields.io/badge/Tests-18%2F18%20Passing-16a34a)](#testing--builds)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Zero Firebase · Native email/password auth · Real-time THB/USD/CNY FX · LINE Seed Sans TH typography · Copyright-free illustrations
+
+[Preview](#preview) · [Documentation](#documentation) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Testing & Builds](#testing--builds)
+
+</div>
+
+---
+
+## Preview
+
+<p align="center">
+  <img src="docs/screenshots/mobile_home.png" alt="BF-property Mobile Home" width="230" />
+  <img src="docs/screenshots/mobile_search.png" alt="BF-property Mobile Search" width="230" />
+  <img src="docs/screenshots/mobile_detail.png" alt="BF-property Mobile Property Detail" width="230" />
+</p>
+
+## Documentation
+
+User guides and developer technical documentation are intentionally separated:
+
+| Audience | Markdown | PDF (Thai) |
+| :--- | :--- | :--- |
+| **End Users** (Onboarding, Search, Loan Sheet, 100% Complete Listing Stepper, My Listings, Live FX Settings) | [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | [docs/BF-property-Mobile-User-Manual-TH.pdf](docs/BF-property-Mobile-User-Manual-TH.pdf) |
+| **Developers** (Architecture, Packages, Folder Structure, `API_BASE_URL`, Auth/401 Refresh, Routes, Builds) | [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md) | [docs/BF-property-Mobile-Technical-Docs-TH.pdf](docs/BF-property-Mobile-Technical-Docs-TH.pdf) |
+
+> Backend API & Web platform: [`MonDevx2/BF-property`](https://github.com/MonDevx2/BF-property) (Rust Axum 0.8 + PostgreSQL 17 + Next.js 16 SSR).
+
+---
+
+## Key Features
+
+- **Onboarding & Navigation**: 3-slide persisted onboarding and a 5-tab Material 3 navigation shell (`Home`, `Search`, `Favorites`, `My Listings`, `Profile`).
+- **Native Email/Password Auth**: Sign in, sign up, forgot/reset password, edit profile, upload avatar, and change password backed directly by PostgreSQL (zero Facebook / Google / Firebase SDKs).
+- **Real-Time Currency Conversion (`THB` / `USD` / `CNY`)**: Live FX rates via Rust API (`open.er-api.com` / `frankfurter.dev`), AppBar 1-tap currency sheet, and live rate panel in Settings.
+- **Multilingual & Themeable**: `TH` / `EN` / `ZH` localization, `System` / `Light` / `Dark` theme modes, and bundled **LINE Seed Sans TH** font (SIL OFL 1.1).
+- **Search & Property Details**: 77 Thai provinces, advanced filters, price-per-unit display, exterior/interior gallery, OpenStreetMap view, Google Maps launch, Share, Favorite toggle (optimistic with rollback), **Contact Owner**, and **Mortgage Calculator** bottom sheet (`15/20/25/30` year presets + principal/interest bar).
+- **Listing Creation & Management**: 3-step create/edit Stepper (type & specs, interactive OpenStreetMap pin picker, amenities & multi-image upload up to 5 per category), pull-to-refresh, status updates, inquiry viewer, and delete confirmation.
 
 ## Tech Stack
 
-- **Flutter 3.50 / Dart 3.14** (Sound Null Safety, Material 3)
-- **Riverpod 3** (`Notifier` / `AsyncNotifier` state management)
-- **GoRouter 18** (declarative navigation with bottom-nav shell & auth guards)
-- **Dio 5** (REST client with JWT auth interceptor & automatic 401 refresh retry)
-- **flutter_map 8** (OpenStreetMap display & interactive pin picker)
-- **flutter_secure_storage 11** & **shared_preferences**
-- **image_picker** (multi-image listing uploads & avatar upload)
-- **mocktail** & **flutter_test** (unit & widget tests)
+| Component | Package / Version |
+| :--- | :--- |
+| **Framework** | Flutter `3.50` / Dart `3.14` (Material 3) |
+| **State & Routing** | `flutter_riverpod ^3.0.0`, `go_router ^18.0.0` |
+| **Networking & Storage** | `dio ^5.10.0` (JWT + 401 refresh), `flutter_secure_storage ^11.0.0`, `shared_preferences ^2.5.0` |
+| **Maps & Media** | `flutter_map ^8.0.0`, `latlong2 ^0.9.1`, `image_picker ^1.2.0`, `flutter_svg ^2.2.0` |
+| **Utilities & Testing** | `intl`, `url_launcher`, `share_plus`, `mocktail`, `flutter_lints ^6.0.0` |
+| **Typography** | Bundled **LINE Seed Sans TH** (`TTF`, 5 weights, SIL OFL 1.1) |
 
-## Features (Full Web Parity)
+## Project Structure
 
-- Onboarding (3 slides persisted locally)
-- Native Email/Password Sign In, Sign Up, Forgot & Reset Password (stored in PostgreSQL)
-- Home with recommended listings, wired property type cards & popular province shortcuts
-- Full Search & Advanced Filters (keyword, 77 Thai provinces, type, price range, size range, family size, bedrooms, bathrooms, parking, furnished toggle, sort, pagination)
-- Property Detail (Exterior/Interior `PageView` gallery, specs, amenities, nearby places, OSM map, Google Maps launch, Share, Favorite toggle, **Contact Owner** sheet, **Interactive Mortgage Calculator** sheet)
-- My Listings (search, status filter, quick status update, edit, **view inquiries**, delete confirmation)
-- Multi-step Create / Edit Listing Wizard (type, specs, facilities, interactive OSM map picker, address, nearby places, multi-image upload)
-- Favorites (pull-to-refresh, optimistic toggle with rollback on failure)
-- Profile (view, edit, **avatar upload**, change password)
-- Settings (Language `TH`/`EN`/`ZH`, Theme `System`/`Light`/`Dark`, **Real-time Currency `THB`/`USD`/`CNY`** from `open.er-api.com` / `frankfurter.dev` via Rust API with 1-tap refresh)
-- Contact Us + Newsletter Subscribe & Terms & Conditions
+```text
+BF-property-Mobile/
+├── lib/
+│   ├── main.dart
+│   ├── core/            # config, l10n (th/en/zh), network (Dio), theme, utils
+│   ├── models/          # auth, exchange_rates, inquiry, paginated, property, search_filter, user
+│   ├── providers/       # auth, core, exchange_rates, properties, settings
+│   ├── repositories/    # auth, favorite, inquiry, property, token_storage, user
+│   ├── router/          # app_router.dart (16 GoRoutes + 5-tab shell)
+│   ├── screens/         # onboarding, auth, home, search, property_detail, listing_form, my_listings, favorites, profile, settings, contact, terms
+│   └── widgets/         # property_card, loan_calculator_sheet, contact_owner_sheet
+├── assets/
+│   ├── fonts/           # LINESeedSansTH-{Thin,Regular,Bold,ExtraBold,Black}.ttf + LICENSE.txt
+│   ├── icons/           # SVG icons
+│   └── images/          # Copyright-free vector illustrations
+├── test/                # models_test, providers_test, utils_test, widgets_test (18 tests)
+├── docs/                # Separated User Manual & Technical Docs (MD + TH PDFs + screenshots)
+└── pubspec.yaml · analysis_options.yaml · .env.example · LICENSE
+```
 
-## Git Branches & Tags
+---
 
-- `master` — **Current release**: BF-property Mobile v2 (Flutter 3.50 + Live FX + copyright-free illustrations + Thai PDF manual)
-- `v1-legacy` (tag) — Original legacy Flutter codebase (backup snapshot)
-- `feat/flutter-v2-full-features` — Feature branch merged into `master`
+## Quick Start
 
-## Local Run Instructions
+### Prerequisites
+
+- **Flutter 3.50+** / Dart 3.14+
+- Running **BF-property v2 PostgreSQL + Rust API** on port `8080`
+
+### Run Locally
 
 ```bash
-# Start BF-property v2 PostgreSQL + Rust API first, then:
 flutter pub get
 
-# Android Emulator
+# Android Emulator (10.0.2.2 maps to host localhost)
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 
-# iOS Simulator / Web / Desktop
+# iOS Simulator / Desktop
 flutter run --dart-define=API_BASE_URL=http://localhost:8080
+
+# Flutter Web
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
+
+# Physical Device (replace with your machine's LAN IP)
+flutter run --dart-define=API_BASE_URL=http://<YOUR_LAN_IP>:8080
 ```
 
-## Testing
+Demo account: `demo@bf-property.com` / `Password123!`
+
+## Configuration
+
+| Flag (`--dart-define`) | Default | Notes |
+| :--- | :--- | :--- |
+| `API_BASE_URL` | `http://10.0.2.2:8080` (Android) / `http://localhost:8080` (other) | Base URL of the BF-property Rust API (no trailing slash) |
+
+See `.env.example` and [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md) for full details.
+
+---
+
+## Testing & Builds
 
 ```bash
+# Static analysis (use --no-fatal-infos for Flutter 3.47+ material_ui info notices)
 flutter analyze --no-fatal-infos
+
+# Unit & Widget test suite
 flutter test
+
+# Release builds
+flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com
+flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example.com
+flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 ```
+
+Latest verified results:
+- `flutter analyze --no-fatal-infos`: **0 errors, 0 warnings**
+- `flutter test`: **18/18 passed**
+- `flutter build web`: **clean**
+
+---
+
+## Branching & Releases
+
+- `master` — Current BF-property Mobile v2 release
+- `v1-legacy` (tag) — Backup snapshot of legacy Flutter codebase
+- `feat/flutter-v2-full-features` — Merged feature branch
+
+## Media & Font Licenses
+
+- **Illustrations**: All property-type and seeded listing assets are **100% synthetic, copyright-free architectural vector illustrations** (legacy `screenshot/` folder removed).
+- **Typography**: Bundled **LINE Seed Sans TH** font files are copyright LINE Corporation and distributed under the **SIL Open Font License 1.1** (`assets/fonts/LINESeedSansTH-LICENSE.txt`).
+
+## Contributing
+
+1. Create a feature branch from `master` (e.g., `git checkout -b feat/your-feature`).
+2. Run `flutter analyze --no-fatal-infos` and `flutter test` before opening a Pull Request.
+
+## License
+
+Licensed under the [MIT License](LICENSE). Third-party font assets carry their own license (`SIL OFL 1.1`).

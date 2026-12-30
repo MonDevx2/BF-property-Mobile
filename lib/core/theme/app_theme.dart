@@ -24,7 +24,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      fontFamily: 'Prompt',
+      fontFamily: 'LINESeedSansTH',
       scaffoldBackgroundColor: slateBg,
       appBarTheme: const AppBarTheme(
         centerTitle: false,
@@ -54,7 +54,7 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontFamily: 'Prompt',
+            fontFamily: 'LINESeedSansTH',
             fontSize: 11,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? navy : const Color(0xFF64748B),
@@ -107,7 +107,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      fontFamily: 'Prompt',
+      fontFamily: 'LINESeedSansTH',
       scaffoldBackgroundColor: darkBg,
       appBarTheme: const AppBarTheme(
         centerTitle: false,

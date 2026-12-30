@@ -1,0 +1,140 @@
+# เอกสารทางเทคนิค BF-property Mobile v2 (Flutter 3.50)
+
+เอกสารฉบับนี้จัดทำขึ้นสำหรับ **นักพัฒนา (Developers) และผู้ดูแลระบบ (Maintainers)** เพื่ออ้างอิงสถาปัตยกรรม โครงสร้างโค้ด การตั้งค่าเครือข่าย State Management Routing การทดสอบ และคำสั่ง Build ของแอป **BF-property Mobile v2**
+
+- **ดาวน์โหลดเอกสารทางเทคนิคฉบับ PDF (ภาษาไทย)**: [BF-property-Mobile-Technical-Docs-TH.pdf](BF-property-Mobile-Technical-Docs-TH.pdf)
+- **คู่มือการใช้งานสำหรับผู้ใช้ทั่วไป**: [USER_MANUAL.md](USER_MANUAL.md) · [BF-property-Mobile-User-Manual-TH.pdf](BF-property-Mobile-User-Manual-TH.pdf)
+
+---
+
+## 1. สถาปัตยกรรมและแพ็กเกจหลัก
+
+- **Framework**: Flutter `3.50` / Dart `3.14` (`sdk: ^3.6.0`), Sound Null Safety, Material 3 (Warm Slate `#F5F7FA`, การ์ดขอบโค้ง `16px`, `tabularFigures`)
+- **Backend Target**: เชื่อมต่อโดยตรงกับ **BF-property v2 Rust API** (`/api/v1`) — ไม่มี Firebase, Facebook Login หรือ Google Sign-In
+
+| แพ็กเกจ (`pubspec.yaml`) | เวอร์ชัน | บทบาท |
+| :--- | :--- | :--- |
+| `flutter_riverpod` | `^3.0.0` | State management (`Notifier` / `AsyncNotifier`) |
+| `go_router` | `^18.0.0` | Declarative routing, 5-tab `StatefulShellRoute.indexedStack`, deep links |
+| `dio` | `^5.10.0` | HTTP client + JWT interceptor + automatic 401 refresh retry |
+| `flutter_map` + `latlong2` | `^8.0.0` / `^0.9.1` | OpenStreetMap display และ interactive pin picker (`onTap`) |
+| `flutter_secure_storage` | `^11.0.0` | จัดเก็บ `bf_access_token` / `bf_refresh_token` อย่างปลอดภัย |
+| `shared_preferences` | `^2.5.0` | จัดเก็บค่า `locale`, `currency`, `themeMode`, `hasSeenOnboarding` |
+| `image_picker` | `^1.2.0` | เลือกหลายรูป (`pickMultiImage(limit: 5)`) และรูปโปรไฟล์ |
+| `intl`, `flutter_svg`, `url_launcher`, `share_plus` | ล่าสุด | ฟอร์แมตตัวเลข/เงิน, ไอคอน SVG, เปิด Google Maps, แชร์ลิงก์ |
+| `mocktail`, `flutter_lints` | `^1.0.4` / `^6.0.0` | Unit/widget testing และ static analysis |
+
+---
+
+## 2. โครงสร้างโปรเจกต์
+
+```text
+BF-property-Mobile/
+├── lib/
+│   ├── main.dart
+│   ├── core/
+│   │   ├── config/app_config.dart          # API_BASE_URL & resolveImageUrl()
+│   │   ├── l10n/app_localizations.dart     # EN / TH / ZH dictionaries
+│   │   ├── network/api_client.dart         # Dio + JWT + 401 token refresh
+│   │   ├── theme/app_theme.dart            # Material 3 light/dark themes
+│   │   └── utils/                          # currency_formatter, loan_calculator, thai_provinces, validators
+│   ├── models/                             # auth_tokens, exchange_rates, inquiry, paginated_response, property, search_filter, user
+│   ├── providers/                          # auth, core, exchange_rates, properties, settings
+│   ├── repositories/                       # auth, favorite, inquiry, property, token_storage, user
+│   ├── router/app_router.dart              # 16 GoRoutes + 5-tab shell
+│   ├── screens/                            # auth, contact, favorites, home, listing_form, my_listings, onboarding, profile, property_detail, search, settings, terms
+│   └── widgets/                            # property_card, loan_calculator_sheet, contact_owner_sheet
+├── assets/
+│   ├── fonts/                              # LINESeedSansTH-{Thin,Regular,Bold,ExtraBold,Black}.ttf + LICENSE.txt (SIL OFL 1.1)
+│   ├── icons/                              # SVG icons
+│   └── images/                             # ภาพประกอบเวกเตอร์ไร้ลิขสิทธิ์ (type-*.jpg, onboarding img1..3.png, avatar.png)
+├── test/                                   # models_test, providers_test, utils_test, widgets_test (18 tests)
+├── docs/                                   # USER_MANUAL.md, TECHNICAL_DOCS.md, PDFs, screenshots/
+├── .env.example / analysis_options.yaml / pubspec.yaml / LICENSE
+```
+
+---
+
+## 3. การตั้งค่า `API_BASE_URL` และคำสั่งรัน
+
+`AppConfig.apiBaseUrl` (`lib/core/config/app_config.dart`) อ่านค่าจาก `--dart-define=API_BASE_URL=...`:
+- หากไม่ระบุค่า: Android จะใช้ `http://10.0.2.2:8080` อัตโนมัติ, ส่วน iOS Simulator / Desktop / Web ใช้ `http://localhost:8080`
+- `resolveImageUrl()` เติม `apiBaseUrl` ให้กับ path ที่ขึ้นต้นด้วย `/uploads/`
+
+```bash
+# ต้องเปิด PostgreSQL 17 + BF-property Rust API (พอร์ต 8080) ก่อน
+flutter pub get
+
+# Android Emulator
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+
+# iOS Simulator / Desktop / Web
+flutter run --dart-define=API_BASE_URL=http://localhost:8080
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
+
+# Physical Device (แทนด้วย IP เครื่องโฮสต์ใน LAN)
+flutter run --dart-define=API_BASE_URL=http://<YOUR_LAN_IP>:8080
+```
+
+บัญชีทดลอง: `demo@bf-property.com` / `Password123!`
+
+---
+
+## 4. Network Layer, Auth & Exchange Rates
+
+- **Authentication**: Native PostgreSQL JWT (`POST /api/v1/auth/login`, `/register`, `/refresh`, `/logout`, `/forgot-password`, `/reset-password`, `PUT /auth/change-password`). Token เก็บผ่าน `SecureTokenStorage` (`bf_access_token`, `bf_refresh_token`) และลบทั้งหมดเมื่อ logout
+- **401 Refresh Flow (`lib/core/network/api_client.dart`)**: เมื่อเจอ HTTP 401 Dio interceptor จะเรียก `/auth/refresh` เพื่อขอคู่ token ใหม่และ retry request เดิมอัตโนมัติ
+- **Real-time Exchange Rates (`lib/models/exchange_rates.dart`, `lib/providers/exchange_rates_provider.dart`)**:
+  - ดึงข้อมูลจาก `GET /api/v1/reference/exchange-rates` (หรือ `?refresh=true` เมื่อผู้ใช้กด **ดึงค่าเงินล่าสุด**)
+  - Fallback rates เมื่อออฟไลน์: `THB: 1.0`, `USD: 0.0294` (`34.0136`), `CNY: 0.206` (`4.8544`), `source: 'fallback'`, `isLive: false`
+  - `CurrencyFormatter` รับ `customRates` เพื่อให้ทุกหน้าจอ (`home`, `search`, `detail`, `my_listings`, `loan_calculator_sheet`) แสดงราคาตามเรตสดตรงกัน
+
+---
+
+## 5. ตารางเส้นทาง (`lib/router/app_router.dart`)
+
+| Route | Screen | หมายเหตุ |
+| :--- | :--- | :--- |
+| `/onboarding` | `OnboardingScreen` | `initialLocation` เมื่อ `hasSeenOnboarding == false` |
+| `/home` | `HomeScreen` | Tab 1 ใน Bottom Navigation Shell |
+| `/search` | `SearchScreen` | Tab 2 — ตัวกรองขั้นสูง 77 จังหวัด |
+| `/favorites` | `FavoritesScreen` | Tab 3 — optimistic toggle + rollback |
+| `/my-listings` | `MyListingsScreen` | Tab 4 — pull-to-refresh, status, edit, inquiries, delete |
+| `/profile` | `ProfileScreen` | Tab 5 — สมัคร/ล็อกอิน หรือเมนูโปรไฟล์ |
+| `/signin` / `/signup` / `/forgot-password` | Auth screens | Native email/password เท่านั้น |
+| `/property/:slug` | `PropertyDetailScreen` | แกลเลอรี, OSM map, loan sheet, contact owner sheet |
+| `/listing-form` | `ListingFormScreen` | Create/Edit Stepper 3 ขั้น (`state.extra as PropertyModel?`) |
+| `/edit-profile` / `/change-password` | Profile screens | แก้ไขข้อมูล, อัปโหลด avatar, เปลี่ยนรหัสผ่าน |
+| `/settings` / `/contact` / `/terms` | Utility screens | ภาษา/เรตสด/ธีม, ฟอร์มติดต่อ + newsletter, ข้อตกลง |
+
+> **หมายเหตุ Data Mapping (`ListingFormScreen`)**: ฟอร์มบนมือถือส่ง `name`, `property_type`, `status`, `price`, `property_size`, `family_size`, `bedrooms`, `bathrooms`, `floors`, `parking_spaces`, `detail`, `latitude`, `longitude`, `address`, `landmark`, `sub_district`, `district`, `province`, `zip_code`, `furniture`, `central_services`, `outside_images`, `inside_images` (ช่อง `project_name`, `building`, `year_built`, `nearby_places` รองรับผ่าน Web wizard และ API โดยตรง)
+
+---
+
+## 6. การทดสอบ Static Analysis และ Production Builds
+
+```bash
+# Static analysis (ใช้ --no-fatal-infos สำหรับ Flutter 3.47+ material_ui info notices)
+flutter analyze --no-fatal-infos
+
+# Unit & Widget tests (models, providers, utils, widgets)
+flutter test
+
+# Production Builds
+flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com
+flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example.com
+flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
+```
+
+ผลตรวจสอบล่าสุด:
+- `flutter analyze --no-fatal-infos`: **0 errors / 0 warnings** (31 infos จาก `material_ui` ใน Flutter 3.47+)
+- `flutter test`: **18/18 passed** (ครอบคลุม `ExchangeRates.fromJson`, `CurrencyFormatter`, `LoanCalculator`, providers และ widgets)
+- `flutter build web`: **ผ่านสมบูรณ์**
+
+---
+
+## 7. Git Branching & นโยบาย Asset
+
+- **`master`**: Release หลักของ BF-property Mobile v2 (Merge จาก `feat/flutter-v2-full-features`)
+- **`v1-legacy` (tag)**: Snapshot สำรองโค้ด Flutter รุ่นเก่า
+- **Asset Policy**: ลบโฟลเดอร์ `screenshot/` เก่า (2021) ออกหมดแล้ว และแทนที่ `assets/images/type-*.jpg` ทั้งหมดด้วยภาพประกอบเวกเตอร์ไร้ลิขสิทธิ์ 100%

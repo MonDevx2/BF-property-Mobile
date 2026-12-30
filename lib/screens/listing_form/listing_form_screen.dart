@@ -230,6 +230,7 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
               isActive: _step >= 0,
               content: Column(
                 children: [
+                  const SizedBox(height: 8),
                   DropdownButtonFormField<int>(
                     initialValue: _propertyType,
                     decoration: InputDecoration(labelText: l10n.tr('browseType')),
