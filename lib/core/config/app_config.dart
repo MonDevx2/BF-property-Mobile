@@ -40,10 +40,13 @@ class AppConfig {
 
   static String get apiV1Url => '$apiBaseUrl/api/v1';
 
-  static String get apiWsUrl {
-    final uri = Uri.parse(apiBaseUrl);
+  static String get apiWsUrl => wsUrlFor(apiBaseUrl);
+
+  /// Keeps the path of the base address: behind BF-API-GATEWAY it ends with /property.
+  static String wsUrlFor(String baseUrl) {
+    final uri = Uri.parse(baseUrl);
     final wsScheme = uri.scheme == 'https' ? 'wss' : 'ws';
-    return uri.replace(scheme: wsScheme, path: '/api/v1/chat/ws').toString();
+    return uri.replace(scheme: wsScheme, path: '${uri.path}/api/v1/chat/ws').toString();
   }
 
   static String resolveImageUrl(String? path) {
