@@ -18,5 +18,13 @@ String? appPathFor(String? link) {
   };
 }
 
+/// The path of an alert that only the website can show, or null. Rentals live there.
+String? webPathFor(String? link) {
+  final uri = Uri.tryParse(link ?? '');
+  if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
+  final parts = uri.pathSegments.where((p) => p.isNotEmpty).map(Uri.encodeComponent).toList();
+  return parts.firstOrNull == 'rentals' && !parts.contains('..') ? '/${parts.join('/')}' : null;
+}
+
 /// Tabs replace what is on screen. Other screens open on top, so Back returns.
 bool isTabPath(String path) => path == '/my-listings' || path == '/profile';

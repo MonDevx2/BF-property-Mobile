@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/open_website.dart';
 import '../core/push/alert_link.dart';
 import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
@@ -80,6 +81,7 @@ class _AppEventsState extends ConsumerState<AppEvents> {
   }
 
   Future<void> _openAlert(String link) async {
+    if (webPathFor(link) case final web?) return openWebsite(web);
     final path = appPathFor(link);
     if (path == null) return;
     // An alert can start the app before it knows who is signed in.
