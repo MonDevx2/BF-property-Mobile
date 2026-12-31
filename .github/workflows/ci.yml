@@ -1,12 +1,38 @@
 name: CI
 
+# Every push and pull request is tested and built. A push to master that passes
+# also publishes a GitHub Release with the APK.
+
 on:
   push:
     branches: [master, main]
   pull_request:
     branches: [master, main]
 
+permissions:
+  contents: read
+
+# One run at a time per branch, so two quick merges cannot claim the same version.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  version:
+    name: Next version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.next.outputs.tag }}
+      version: ${{ steps.next.outputs.version }}
+      previous: ${{ steps.next.outputs.previous }}
+      skip: ${{ steps.next.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: next
+        run: scripts/next-version.sh 2.5.0
+
   flutter:
     name: Flutter Mobile (Analyze & Test)
     runs-on: ubuntu-latest
@@ -22,3 +48,63 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Test
         run: flutter test
+
+  android:
+    name: Android APK
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build APK
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          # Without these repository variables the app talks to 10.0.2.2, the
+          # computer that runs the Android emulator.
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          WEB_BASE_URL: ${{ vars.WEB_BASE_URL }}
+        run: |
+          flutter build apk --release \
+            --build-name="$VERSION" --build-number="$GITHUB_RUN_NUMBER" \
+            --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=WEB_BASE_URL="$WEB_BASE_URL"
+          mv build/app/outputs/flutter-apk/app-release.apk "bf-property-v$VERSION.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: bf-property-v*.apk
+          if-no-files-found: error
+
+  # Pull requests stop before this job: they only prove that the packages build.
+  release:
+    name: GitHub Release
+    needs: [version, flutter, android]
+    if: github.event_name == 'push' && needs.version.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          PREVIOUS: ${{ needs.version.outputs.previous }}
+        run: |
+          args=(--title "$TAG" --target "$GITHUB_SHA" --generate-notes)
+          if [[ -n "$PREVIOUS" ]]; then args+=(--notes-start-tag "$PREVIOUS"); fi
+          gh release create "$TAG" "${args[@]}" \
+            dist/* \
+            docs/BF-property-Mobile-README-TH.pdf \
+            docs/BF-property-Mobile-User-Manual-TH.pdf
