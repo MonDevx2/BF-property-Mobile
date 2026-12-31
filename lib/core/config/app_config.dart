@@ -6,6 +6,9 @@ class AppConfig {
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _envWebBaseUrl = String.fromEnvironment('WEB_BASE_URL');
 
+  /// Shown on the contact screen when the build has one.
+  static const String supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
+
   static String get apiBaseUrl {
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl.replaceAll(RegExp(r'/$'), '');
@@ -37,6 +40,8 @@ class AppConfig {
 
   static String agentOgImageUrl(String agentId) =>
       '$webBaseUrl/agents/${Uri.encodeComponent(agentId)}/opengraph-image';
+
+  static String get privacyUrl => '$webBaseUrl/privacy';
 
   static String get apiV1Url => '$apiBaseUrl/api/v1';
 

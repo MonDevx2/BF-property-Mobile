@@ -244,3 +244,13 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 - `ApiClient` ทำสำเนา `FormData` ก่อนส่งซ้ำหลังต่ออายุ token สลิปจึงส่งผ่านแม้ token หมดอายุระหว่างที่อยู่ในแอปธนาคาร
 - ข้อความ 3 ภาษาอยู่ใน `lib/core/l10n/hotel_strings.dart` ใช้คำเดียวกับหน้าเว็บ ส่วนวันที่และเวลาใช้เวลาที่โรงแรม (UTC+7) เสมอ
 - ชุดทดสอบอยู่ที่ `test/hotel_test.dart`
+
+## แจ้งเตือน ลบบัญชี และประกาศเก่า (ใช้กับ API v2.9 ขึ้นไป)
+
+- `lib/core/push/push_messaging.dart` ครอบ Firebase ไว้หลัง `PushMessaging` ถ้า build ไม่มีค่า `FIREBASE_*` ครบ 4 ค่า แอปใช้ `NoPushMessaging` และไม่เรียก Firebase เลย
+- สวิตช์แจ้งเตือน (`pushProvider`) แสดงเมื่อแอปมีโปรเจกต์ Firebase และ `GET /notifications/push-config` ตอบ `mobile: true` แอปขอ token หลังผู้ใช้เปิดสวิตช์เท่านั้น และลบ token เมื่อออกจากระบบหรือลบบัญชี
+- `lib/core/push/alert_link.dart` แปลงเส้นทางของเว็บในแจ้งเตือนเป็นหน้าของแอป ลิงก์ที่ไม่รู้จักหรือชี้ออกนอกแอปจะไม่ถูกเปิด
+- `lib/widgets/app_events.dart` ปิด WebSocket ของแชทเมื่อแอปไปอยู่เบื้องหลัง (เซิร์ฟเวอร์จะส่งแจ้งเตือนแทน) เชื่อมต่อใหม่เมื่อกลับมา และส่งภาษาของแอปให้เซิร์ฟเวอร์ใช้กับอีเมลและแจ้งเตือน
+- `/delete-account` เรียก `POST /auth/delete-account` พร้อมรหัสผ่าน และ `asked_at` ในประกาศทำให้การ์ดถามว่ายังว่างอยู่ไหม
+- Android ใช้ช่องแจ้งเตือน `bf_alerts` ที่สร้างใน `MainActivity.kt`
+- ชุดทดสอบอยู่ที่ `test/alerts_and_account_test.dart`

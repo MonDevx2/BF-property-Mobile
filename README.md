@@ -17,7 +17,7 @@
 
 BF-property Mobile คือแอปฝั่งผู้ใช้ของแพลตฟอร์ม BF-property ทำงานได้บน Android, iOS และเว็บ ผู้ใช้ค้นหาประกาศ คำนวณสินเชื่อ คุยกับผู้ขาย และลงประกาศของตัวเองได้จากมือถือ ข้อมูลทั้งหมดมาจาก API ของ [BF-property](https://github.com/MonDevx2/BF-property) จึงต้องเปิด API นั้นก่อนใช้งาน
 
-แอปไม่ใช้ Firebase หรือการล็อกอินผ่าน Facebook/Google เข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่เก็บใน PostgreSQL ของฝั่ง API
+เข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่เก็บใน PostgreSQL ของฝั่ง API ไม่มีการล็อกอินผ่าน Facebook/Google ส่วน Firebase ใช้เฉพาะส่งแจ้งเตือนถึงเครื่อง และปิดอยู่จนกว่าจะ[ตั้งค่า](#แจ้งเตือนถึงเครื่อง)
 
 ## ภาพตัวอย่าง
 
@@ -29,7 +29,8 @@ BF-property Mobile คือแอปฝั่งผู้ใช้ของแ�
 
 **การใช้งานทั่วไป**
 - Onboarding 3 หน้า และแถบนำทางแบบ Floating Pill 5 แท็บ: หน้าแรก, ค้นหา, รายการโปรด, ประกาศของฉัน, โปรไฟล์
-- สมัครสมาชิก เข้าสู่ระบบ ลืมรหัสผ่าน แก้โปรไฟล์ เปลี่ยนรูปและรหัสผ่าน
+- สมัครสมาชิก เข้าสู่ระบบ ลืมรหัสผ่าน แก้โปรไฟล์ เปลี่ยนรูปและรหัสผ่าน และลบบัญชีได้จากหน้าตั้งค่า
+- แจ้งเตือนถึงเครื่องแม้ปิดแอปอยู่ แตะแล้วเปิดแชท ประกาศ หรือการจองนั้นทันที (ต้องตั้งค่า Firebase)
 - ภาษาไทย อังกฤษ จีน, ธีมสว่าง มืด หรือตามระบบ และแสดงราคาเป็น THB, USD หรือ CNY
 
 **ค้นหาและดูประกาศ**
@@ -42,6 +43,7 @@ BF-property Mobile คือแอปฝั่งผู้ใช้ของแ�
 **ลงประกาศและติดตามลูกค้า**
 - ฟอร์มลงประกาศ 3 ขั้นตอน: ข้อมูลทรัพย์, ปักหมุดบนแผนที่, สิ่งอำนวยความสะดวกและรูป (หมวดละไม่เกิน 5 รูป)
 - จัดการประกาศของฉัน ดูสถิติ เปลี่ยนสถานะ และอ่านข้อความสอบถาม
+- ตอบว่าประกาศเก่ายังว่างอยู่ไหมได้จากหน้าประกาศของฉัน
 - เห็นว่าประกาศไหนรอตรวจ และประกาศไหนต้องแก้ พร้อมเหตุผลจากทีมงาน
 - Agent CRM: pipeline ลูกค้า ปฏิทินนัดดูทรัพย์ และคัดลอกไฟล์ `.ics`
 
@@ -64,9 +66,10 @@ BF-property Mobile คือแอปฝั่งผู้ใช้ของแ�
 | ส่วน | เทคโนโลยี |
 | :--- | :--- |
 | Framework | Flutter 3.50, Dart 3.14, Material 3 |
-| State และ Routing | `flutter_riverpod ^3.0.0`, `go_router ^18.0.0` (29 routes) |
+| State และ Routing | `flutter_riverpod ^3.0.0`, `go_router ^18.0.0` (30 routes) |
 | Network และ Storage | `dio ^5.10.0`, `flutter_secure_storage ^11.0.0`, `shared_preferences ^2.5.0` |
 | แผนที่ แชท และสื่อ | `flutter_map ^8.0.0`, `latlong2`, `web_socket_channel ^3.0.0`, `image_picker`, `flutter_svg` |
+| แจ้งเตือน | `firebase_core`, `firebase_messaging` (ไม่บังคับ) |
 | อื่น ๆ | `intl`, `url_launcher`, `share_plus`, `mocktail`, `flutter_lints ^6.0.0` |
 | ฟอนต์ | LINE Seed Sans TH (5 น้ำหนัก, SIL OFL 1.1) |
 
@@ -76,15 +79,15 @@ BF-property Mobile คือแอปฝั่งผู้ใช้ของแ�
 BF-property-Mobile/
 ├── lib/
 │   ├── main.dart
-│   ├── core/           # config, l10n (th/en/zh), network (Dio), theme, utils
+│   ├── core/           # config, l10n (th/en/zh), network (Dio), push, theme, utils
 │   ├── models/         # auth, chat, engagement, exchange_rates, growth, hotel, inquiry, property, user ฯลฯ
-│   ├── providers/      # auth, chat, core, exchange_rates, hotel, properties, settings
+│   ├── providers/      # auth, chat, core, exchange_rates, hotel, properties, push, settings
 │   ├── repositories/   # admin, alerts, auth, chat, favorite, growth, hotel, inquiry, property, token_storage, user
 │   ├── router/         # app_router.dart
 │   ├── screens/        # onboarding, auth, home, search, property_detail, hotels, agent, chat, crm, listing_form ฯลฯ
 │   └── widgets/        # bf_bottom_nav_bar, property_card, loan_calculator_sheet, qr_code_view ฯลฯ
 ├── assets/             # fonts, icons, images
-├── test/               # unit และ widget tests (63 รายการ)
+├── test/               # unit และ widget tests (74 รายการ)
 ├── docs/               # คู่มือผู้ใช้, เอกสารเทคนิค, PDF และ screenshots
 ├── android/ · ios/ · web/
 └── pubspec.yaml
@@ -94,7 +97,7 @@ BF-property-Mobile/
 
 ### สิ่งที่ต้องมี
 - Flutter 3.50 ขึ้นไป (Dart 3.14)
-- API ของ [BF-property](https://github.com/MonDevx2/BF-property) v2.5 ขึ้นไป (การตรวจประกาศและบทบาทใหม่ต้องใช้ v2.7) ที่รันอยู่บนพอร์ต `8080`
+- API ของ [BF-property](https://github.com/MonDevx2/BF-property) v2.5 ขึ้นไป (การตรวจประกาศและบทบาทใหม่ต้องใช้ v2.7 ส่วนแจ้งเตือน ลบบัญชี และยืนยันประกาศต้องใช้ v2.9) ที่รันอยู่บนพอร์ต `8080`
 
 ### ติดตั้งและรัน
 
@@ -130,6 +133,9 @@ flutter run --dart-define=API_BASE_URL=http://<YOUR_LAN_IP>:8080
 | ตัวแปร | ค่าเริ่มต้น | คำอธิบาย |
 | :--- | :--- | :--- |
 | `API_BASE_URL` | `http://10.0.2.2:8080` (Android), `http://localhost:8080` (อื่น ๆ) | ที่อยู่ API ของ BF-property ไม่ต้องมี `/` ปิดท้าย |
+| `WEB_BASE_URL` | พอร์ต `3000` ของเครื่องเดียวกับ API | ที่อยู่เว็บ ใช้กับลิงก์แชร์และนโยบายความเป็นส่วนตัว |
+| `SUPPORT_EMAIL` | ว่าง | อีเมลติดต่อทีมงานในหน้าติดต่อเรา ถ้าว่างจะไม่แสดง |
+| `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`, `FIREBASE_PROJECT_ID` | ว่าง | ใช้กับแจ้งเตือนถึงเครื่อง ต้องใส่ครบทั้ง 4 ค่า |
 
 ดูตัวอย่างใน `.env.example` และรายละเอียดใน [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md)
 
@@ -148,7 +154,7 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example
 flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 ```
 
-ผลล่าสุด: `flutter analyze` ไม่มี error หรือ warning, `flutter test` ผ่าน 63/63 และ `flutter build web` สำเร็จ CI บน GitHub Actions รันทั้ง analyze และ test ทุกครั้งที่ push หรือเปิด PR
+ผลล่าสุด: `flutter analyze` ไม่มี error หรือ warning, `flutter test` ผ่าน 74/74 และ `flutter build web` สำเร็จ CI บน GitHub Actions รันทั้ง analyze และ test ทุกครั้งที่ push หรือเปิด PR
 
 ## Release อัตโนมัติ
 
@@ -162,7 +168,25 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 
 ไฟล์ใน Release: APK สำหรับ Android และเอกสาร PDF
 
-APK ใช้ API ที่ `http://10.0.2.2:8080` ซึ่งเปิดได้เฉพาะใน Android Emulator ถ้าจะใช้กับมือถือจริง ให้ตั้ง repository variables ชื่อ `API_BASE_URL` และ `WEB_BASE_URL` เป็นที่อยู่แบบ `https://`
+APK ใช้ API ที่ `http://10.0.2.2:8080` ซึ่งเปิดได้เฉพาะใน Android Emulator ถ้าจะใช้กับมือถือจริง ให้ตั้ง repository variables ชื่อ `API_BASE_URL` และ `WEB_BASE_URL` เป็นที่อยู่แบบ `https://` ส่วน `SUPPORT_EMAIL` และค่า `FIREBASE_...` ในตารางข้างบนตั้งที่เดียวกันได้
+
+### แจ้งเตือนถึงเครื่อง
+
+ถ้าไม่ตั้งค่า แอปใช้งานได้ปกติ แต่จะไม่มีสวิตช์แจ้งเตือนในหน้าตั้งค่า
+
+1. สร้างโปรเจกต์ใน [Firebase Console](https://console.firebase.google.com) แล้วเพิ่มแอป Android ชื่อแพ็กเกจ `com.housetoyou.bfproperty`
+2. เปิดไฟล์ `google-services.json` ที่ได้มา แล้วนำค่าไปตั้งเป็น repository variables (ไม่ต้องวางไฟล์นี้ใน repository)
+
+   | Variable | ค่าใน `google-services.json` |
+   | :--- | :--- |
+   | `FIREBASE_API_KEY` | `client[0].api_key[0].current_key` |
+   | `FIREBASE_APP_ID` | `client[0].client_info.mobilesdk_app_id` |
+   | `FIREBASE_SENDER_ID` | `project_info.project_number` |
+   | `FIREBASE_PROJECT_ID` | `project_info.project_id` |
+
+3. ตั้ง `FCM_SERVICE_ACCOUNT_FILE` ที่ฝั่ง API ให้เป็นโปรเจกต์เดียวกัน ตามเอกสาร Deploy ของ BF-property
+
+บน iOS ต้องเพิ่ม Push Notifications ใน Xcode และใส่ APNs key ใน Firebase ก่อน จึงจะแจ้งเตือนได้
 
 ### เซ็น APK ด้วย key ของตัวเอง
 
@@ -200,6 +224,7 @@ APK ใช้ API ที่ `http://10.0.2.2:8080` ซึ่งเปิดไ�
 
 | เวอร์ชัน | การเปลี่ยนแปลงหลัก |
 | :--- | :--- |
+| v2.9 | แจ้งเตือนถึงเครื่อง, ลบบัญชี, ยืนยันว่าประกาศยังว่าง, ตั้งรหัสผ่านใหม่จากลิงก์ในอีเมล |
 | v2.5 | เครื่องคิดเงิน 4 โหมด, ค้นตามสถานีรถไฟฟ้าและจัดกลุ่มหมุด, QR โบรชัวร์, ประวัติราคา, รีวิวนายหน้า, Agent CRM, Floating Pill Navbar |
 | v2.4 | แชร์ไปโซเชียล, อัตราดอกเบี้ยธนาคารไทยแบบตั้งค่าได้ |
 | v2.3 | แชทแบบ rich, บล็อกและรายงานผู้ใช้, แจ้งเตือนแชท, โปรไฟล์นายหน้า, Featured badge, ทัวร์ 360° |

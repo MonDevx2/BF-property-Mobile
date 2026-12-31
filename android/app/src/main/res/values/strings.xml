@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BF-property</string>
+    <string name="alerts_channel_id" translatable="false">bf_alerts</string>
+    <string name="alerts_channel_name">Chats, viewings and bookings</string>
 </resources>

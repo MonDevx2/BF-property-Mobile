@@ -4,18 +4,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/l10n/app_localizations.dart';
+import 'core/push/push_messaging.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/core_providers.dart';
+import 'providers/push_provider.dart';
 import 'providers/settings_provider.dart';
 import 'router/app_router.dart';
+import 'widgets/app_events.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  final push = await FirebasePushMessaging.start();
 
   runApp(
     ProviderScope(
-      overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        pushMessagingProvider.overrideWithValue(push),
+      ],
       child: const BfPropertyApp(),
     ),
   );
@@ -44,6 +51,7 @@ class BfPropertyApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
+      builder: (_, child) => AppEvents(child: child ?? const SizedBox.shrink()),
     );
   }
 }

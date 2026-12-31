@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
@@ -126,6 +128,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 TextButton(
                   onPressed: () => context.push('/terms'),
                   child: Text(l10n.tr('terms')),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      launchUrl(Uri.parse(AppConfig.privacyUrl), mode: LaunchMode.externalApplication),
+                  child: Text(l10n.tr('privacy')),
                 ),
               ],
             ),

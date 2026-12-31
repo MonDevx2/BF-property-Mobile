@@ -14,9 +14,22 @@ class ProfileScreen extends ConsumerWidget {
 
   Future<void> _verifyEmailFlow(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final devToken = await ref.read(authRepositoryProvider).requestEmailVerification();
+    final messenger = ScaffoldMessenger.of(context);
+    final email = ref.read(authProvider).value?.email ?? '';
+    final String? devToken;
+    try {
+      devToken = await ref.read(authRepositoryProvider).requestEmailVerification();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
+    }
     if (!context.mounted) return;
-    final ctrl = TextEditingController(text: devToken ?? '');
+    // Only a development server answers with the token itself. Everyone else gets a link by mail.
+    if (devToken == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.fill('verifyLinkSent', {'email': email}))));
+      return;
+    }
+    final ctrl = TextEditingController(text: devToken);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

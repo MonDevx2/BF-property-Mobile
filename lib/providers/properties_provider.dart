@@ -50,11 +50,16 @@ class MyListingsNotifier extends AsyncNotifier<List<PropertyModel>> {
     });
   }
 
-  Future<void> updateStatus(String id, int status) async {
-    final updated = await ref.read(propertyRepositoryProvider).updateStatus(id, status);
+  Future<void> updateStatus(String id, int status) async =>
+      _replace(await ref.read(propertyRepositoryProvider).updateStatus(id, status));
+
+  Future<void> confirmAvailable(String id) async =>
+      _replace(await ref.read(propertyRepositoryProvider).confirmAvailable(id));
+
+  void _replace(PropertyModel updated) {
     final current = state.value ?? [];
     state = AsyncData([
-      for (final p in current) if (p.id == id) updated else p,
+      for (final p in current) if (p.id == updated.id) updated else p,
     ]);
   }
 

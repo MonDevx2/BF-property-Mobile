@@ -16,6 +16,7 @@ class ChatRoomsNotifier extends AsyncNotifier<ChatRoomsPayload> {
   Timer? _reconnectTimer;
   int _backoffSeconds = 1;
   bool _disposed = false;
+  bool _paused = false;
   bool _wsConnected = false;
   String? _activeRoomId;
   final _eventCtrl = StreamController<Map<String, dynamic>>.broadcast();
@@ -58,14 +59,28 @@ class ChatRoomsNotifier extends AsyncNotifier<ChatRoomsPayload> {
     }
   }
 
+  /// The app went to the background. The server sends push alerts instead of socket messages.
+  void pause() {
+    _paused = true;
+    _disconnectWs();
+  }
+
+  Future<void> resume() async {
+    if (!_paused) return;
+    _paused = false;
+    _backoffSeconds = 1;
+    await refresh();
+    await _connectWs();
+  }
+
   Future<void> _connectWs() async {
-    if (_disposed || _channel != null) return;
+    if (_disposed || _paused || _channel != null) return;
     final user = ref.read(authProvider).value;
     if (user == null) return;
 
     try {
       final ticket = await ref.read(chatRepositoryProvider).requestWsTicket();
-      if (_disposed || ref.read(authProvider).value == null) return;
+      if (_disposed || _paused || ref.read(authProvider).value == null) return;
 
       final uri = Uri.parse(
         '${AppConfig.apiWsUrl}?ticket=${Uri.encodeQueryComponent(ticket)}',

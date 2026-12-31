@@ -82,6 +82,9 @@ class PropertyModel {
   final int shareCount;
   final String reviewStatus;
   final String? reviewNote;
+
+  /// Set while the owner has not said whether the listing is still available.
+  final String? askedAt;
   final bool isFavorite;
   final String createdAt;
   final String updatedAt;
@@ -134,6 +137,7 @@ class PropertyModel {
     this.shareCount = 0,
     this.reviewStatus = 'approved',
     this.reviewNote,
+    this.askedAt,
     this.isFavorite = false,
     required this.createdAt,
     required this.updatedAt,
@@ -209,6 +213,7 @@ class PropertyModel {
       // Older API versions do not send a review status: everything they return is live.
       reviewStatus: json['review_status'] as String? ?? 'approved',
       reviewNote: json['review_note'] as String?,
+      askedAt: json['asked_at'] as String?,
       isFavorite: json['is_favorite'] as bool? ?? false,
       createdAt: json['created_at'] as String? ?? '',
       updatedAt: json['updated_at'] as String? ?? '',
@@ -299,6 +304,7 @@ class PropertyModel {
       viewCount: viewCount,
       reviewStatus: reviewStatus,
       reviewNote: reviewNote,
+      askedAt: askedAt,
       isFavorite: isFavorite ?? this.isFavorite,
       createdAt: createdAt,
       updatedAt: updatedAt,

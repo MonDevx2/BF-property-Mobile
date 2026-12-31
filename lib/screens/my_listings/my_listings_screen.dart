@@ -16,6 +16,7 @@ import '../../providers/settings_provider.dart';
 import '../../widgets/property_card.dart';
 import '../../widgets/review_status_notice.dart';
 import '../../widgets/social_share_sheet.dart';
+import '../../widgets/still_available_question.dart';
 
 class MyListingsScreen extends ConsumerStatefulWidget {
   const MyListingsScreen({super.key});
@@ -53,6 +54,18 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _answer(PropertyModel prop, {required bool available}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final thanks = AppLocalizations.of(context).tr('stillAvailableThanks');
+    final listings = ref.read(myListingsProvider.notifier);
+    try {
+      await (available ? listings.confirmAvailable(prop.id) : listings.updateStatus(prop.id, 3));
+      if (available) messenger.showSnackBar(SnackBar(content: Text(thanks)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   Future<void> _confirmDelete(PropertyModel prop) async {
@@ -200,6 +213,12 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               ReviewStatusNotice(property: prop),
+                              if (prop.askedAt != null)
+                                StillAvailableQuestion(
+                                  property: prop,
+                                  onYes: () => _answer(prop, available: true),
+                                  onNo: () => _answer(prop, available: false),
+                                ),
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 6,
