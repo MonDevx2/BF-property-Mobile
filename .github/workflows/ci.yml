@@ -64,6 +64,24 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # Pull requests from forks get no secrets, so they keep using the debug key.
+      - name: Set up the release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" ]]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set. This APK is signed with a throwaway debug key."
+            exit 0
+          fi
+          base64 -d <<< "$KEYSTORE_BASE64" > android/release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > android/key.properties
       - name: Build APK
         env:
           VERSION: ${{ needs.version.outputs.version }}
