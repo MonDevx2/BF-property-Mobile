@@ -157,7 +157,29 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 
 APK ใช้ API ที่ `http://10.0.2.2:8080` ซึ่งเปิดได้เฉพาะใน Android Emulator ถ้าจะใช้กับมือถือจริง ให้ตั้ง repository variables ชื่อ `API_BASE_URL` และ `WEB_BASE_URL` เป็นที่อยู่แบบ `https://`
 
-APK เซ็นด้วย debug key ที่สร้างใหม่ทุกครั้ง จึงติดตั้งทับเวอร์ชันเก่าไม่ได้ ต้องลบแอปเดิมก่อน
+### เซ็น APK ด้วย key ของตัวเอง
+
+ถ้ายังไม่ตั้งค่า APK จะเซ็นด้วย debug key ที่สร้างใหม่ทุกครั้ง จึงติดตั้งทับเวอร์ชันเก่าไม่ได้ ตั้งค่าครั้งเดียวดังนี้
+
+1. สร้าง key แล้วตั้งรหัสผ่านตามที่ถาม
+
+   ```bash
+   keytool -genkeypair -v -keystore release.jks -storetype PKCS12 -alias bfproperty -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. เพิ่ม secrets ที่ **Settings > Secrets and variables > Actions** ของ repository
+
+   | Secret | ค่า |
+   | :--- | :--- |
+   | `ANDROID_KEYSTORE_BASE64` | ผลจาก `base64 -w0 release.jks` (macOS ใช้ `base64 -i release.jks`) |
+   | `ANDROID_KEYSTORE_PASSWORD` | รหัสผ่านที่ตั้งในข้อ 1 |
+   | `ANDROID_KEY_ALIAS` | `bfproperty` |
+
+3. สำรอง `release.jks` และรหัสผ่านไว้ในที่ปลอดภัยนอก repository ถ้าทำหาย จะออกอัปเดตให้แอปที่ติดตั้งไปแล้วไม่ได้อีก
+
+ถ้าจะ build บนเครื่องตัวเอง ให้วาง `release.jks` ไว้ใน `android/` แล้วสร้าง `android/key.properties` ที่มี `storeFile=release.jks`, `storePassword`, `keyAlias` และ `keyPassword`
+
+ผู้ที่ติดตั้ง APK แบบ debug key ไว้ ต้องลบแอปเดิมหนึ่งครั้งก่อนลงตัวที่เซ็นด้วย key จริง
 
 ## เอกสารประกอบ
 
