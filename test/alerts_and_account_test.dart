@@ -118,6 +118,15 @@ void main() {
     expect(appPathFor(null), isNull);
   });
 
+  test('alerts about rentals open the website, and nothing else does', () {
+    expect(webPathFor('/rentals/r-1'), '/rentals/r-1');
+    expect(webPathFor('/rentals/bills/b-1'), '/rentals/bills/b-1');
+    expect(appPathFor('/rentals/r-1'), isNull);
+    for (final other in ['/chat', 'https://example.com/rentals/1', '//example.com/rentals', '/rentals/../admin', null]) {
+      expect(webPathFor(other), isNull, reason: other);
+    }
+  });
+
   test('every language has every text', () {
     final keys = accountStrings['en']!.keys.toSet();
     expect(accountStrings['th']!.keys.toSet(), keys);
@@ -201,6 +210,7 @@ void main() {
     await show(tester, const DeleteAccountScreen());
 
     final button = find.text('Delete my account');
+    await tester.scrollUntilVisible(button, 200, scrollable: find.byType(Scrollable).first);
     await tester.enterText(find.byType(TextField), 'wrong');
     await tester.ensureVisible(button);
     await tester.tap(button);

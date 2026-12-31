@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/open_website.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/core_providers.dart';
@@ -247,6 +248,13 @@ class ProfileScreen extends ConsumerWidget {
                     title: Text(l10n.tr('myListings')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.go('/my-listings'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.key_outlined),
+                    title: Text(l10n.tr('myRentals')),
+                    trailing: const Icon(Icons.open_in_new, size: 20),
+                    onTap: () => openWebsite('/rentals'),
                   ),
                   if (user.isAdmin) ...[
                     const Divider(height: 1),

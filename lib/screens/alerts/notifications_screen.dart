@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/open_website.dart';
 import '../../core/push/alert_link.dart';
 import '../../providers/engagement_providers.dart';
 
@@ -60,6 +61,7 @@ class NotificationsScreen extends ConsumerWidget {
                 if (n.kind == 'property_verified') icon = Icons.verified_outlined;
                 if (n.kind == 'listing_check' || n.kind == 'listing_hidden') icon = Icons.home_work_outlined;
                 if (n.kind.startsWith('boost_')) icon = Icons.auto_awesome_outlined;
+                if (n.kind.startsWith('rental_')) icon = Icons.key_outlined;
                 if (n.kind.contains('inquiry') || n.kind.contains('appointment')) {
                   icon = Icons.message_outlined;
                 }
@@ -83,6 +85,10 @@ class NotificationsScreen extends ConsumerWidget {
                         await ref.read(notificationsProvider.notifier).markRead(n.id);
                       }
                       if (!context.mounted) return;
+                      if (webPathFor(n.link) case final web?) {
+                        await openWebsite(web);
+                        return;
+                      }
                       final path = appPathFor(n.link);
                       if (path == null) return;
                       isTabPath(path) ? context.go(path) : context.push(path);
