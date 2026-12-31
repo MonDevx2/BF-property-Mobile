@@ -1,195 +1,171 @@
-<div align="center">
-
 # BF-property Mobile
 
-**Cross-platform Flutter 3.50 real estate application powered by the BF-property v2 Rust + PostgreSQL API**
+แอปอสังหาริมทรัพย์บนมือถือ เขียนด้วย Flutter ใช้งานร่วมกับ REST API ของ BF-property (Rust + PostgreSQL)
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)](pubspec.yaml)
 [![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](pubspec.yaml)
 [![Riverpod](https://img.shields.io/badge/State-Riverpod%203-0f2d5c)](lib/providers)
 [![GoRouter](https://img.shields.io/badge/Router-GoRouter%2018-0d9488)](lib/router/app_router.dart)
-[![Tests](https://img.shields.io/badge/Tests-44%2F44%20Passing-16a34a)](#testing--builds)
-[![Security](https://img.shields.io/badge/MASVS-Hardened-059669)](#whats-new-in-v21)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-Zero Firebase · Native email/password auth · Floating Pill Navbar · 4-Mode Financial Suite · Transit Radius & Map Clustering · QR Brochure · Price History & Verified Reviews · Agent CRM (.ics) · Rich Real-Time Chat · Real-time THB/USD/CNY FX · LINE Seed Sans TH
-
-[Preview](#preview) · [Documentation](#documentation) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Testing & Builds](#testing--builds)
-
-</div>
+[ภาพรวม](#ภาพรวม) · [ฟีเจอร์](#ฟีเจอร์หลัก) · [เริ่มต้นใช้งาน](#เริ่มต้นใช้งาน) · [การตั้งค่า](#การตั้งค่า) · [ทดสอบ](#การทดสอบและ-build) · [เอกสาร](#เอกสารประกอบ)
 
 ---
 
-## Preview
+## ภาพรวม
 
-<p align="center">
-  <img src="docs/screenshots/mobile_home.png" alt="BF-property Mobile Home" width="230" />
-  <img src="docs/screenshots/mobile_search.png" alt="BF-property Mobile Search" width="230" />
-  <img src="docs/screenshots/mobile_detail.png" alt="BF-property Mobile Property Detail" width="230" />
-</p>
+BF-property Mobile คือแอปฝั่งผู้ใช้ของแพลตฟอร์ม BF-property ทำงานได้บน Android, iOS และเว็บ ผู้ใช้ค้นหาประกาศ คำนวณสินเชื่อ คุยกับผู้ขาย และลงประกาศของตัวเองได้จากมือถือ ข้อมูลทั้งหมดมาจาก API ของ [BF-property](https://github.com/MonDevx2/BF-property) จึงต้องเปิด API นั้นก่อนใช้งาน
 
-## Documentation
+แอปไม่ใช้ Firebase หรือการล็อกอินผ่าน Facebook/Google เข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่เก็บใน PostgreSQL ของฝั่ง API
 
-User guides and developer technical documentation are intentionally separated:
+## ภาพตัวอย่าง
 
-| Audience | Markdown | PDF (Thai) |
-| :--- | :--- | :--- |
-| **End Users** (Onboarding, Search, Financial Suite, Listing Stepper, QR Brochure, CRM, Rich Chat, Agents) | [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | [docs/BF-property-Mobile-User-Manual-TH.pdf](docs/BF-property-Mobile-User-Manual-TH.pdf) |
-| **Developers** (Architecture, Packages, Folder Structure, `API_BASE_URL`, Auth/401 Refresh, v2.5 Routes, Floating Pill Nav & WS) | [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md) | [docs/BF-property-Mobile-Technical-Docs-TH.pdf](docs/BF-property-Mobile-Technical-Docs-TH.pdf) |
+| หน้าแรก | ค้นหา | รายละเอียดประกาศ | Financial Suite |
+| :---: | :---: | :---: | :---: |
+| ![Home](docs/screenshots/mobile_home.png) | ![Search](docs/screenshots/mobile_search.png) | ![Detail](docs/screenshots/mobile_detail.png) | ![Financial](docs/screenshots/mobile_financial_suite.png) |
 
-> Backend API & Web platform: [`MonDevx2/BF-property`](https://github.com/MonDevx2/BF-property) (Rust Axum 0.8 + PostgreSQL 17 + Next.js 16 SSR).
+## ฟีเจอร์หลัก
 
----
+**การใช้งานทั่วไป**
+- Onboarding 3 หน้า และแถบนำทางแบบ Floating Pill 5 แท็บ: หน้าแรก, ค้นหา, รายการโปรด, ประกาศของฉัน, โปรไฟล์
+- สมัครสมาชิก เข้าสู่ระบบ ลืมรหัสผ่าน แก้โปรไฟล์ เปลี่ยนรูปและรหัสผ่าน
+- ภาษาไทย อังกฤษ จีน, ธีมสว่าง มืด หรือตามระบบ และแสดงราคาเป็น THB, USD หรือ CNY
 
-## Key Features
+**ค้นหาและดูประกาศ**
+- ค้นหา 77 จังหวัดพร้อมตัวกรองละเอียด สลับมุมมองรายการกับแผนที่ และค้นหาในพื้นที่ที่เลื่อนดูอยู่
+- เลือกสถานีรถไฟฟ้า BTS/MRT/ARL/SRT แล้วค้นตามรัศมี พร้อมจัดกลุ่มหมุดบนแผนที่
+- หน้ารายละเอียดมีแกลเลอรีรูป แผนที่ ทัวร์ 360° เทียบราคากับตลาด ประวัติราคา ประกาศใกล้เคียง และ QR Code โบรชัวร์
+- เปรียบเทียบได้สูงสุด 3 ประกาศ, บันทึกการค้นหา และรับแจ้งเตือนราคาลด
+- เครื่องคิดเงิน 4 โหมด: ผ่อนบ้านเทียบธนาคาร, DSR, ค่าโอนและภาษี, ผลตอบแทนการปล่อยเช่า
 
-- **Onboarding & Navigation**: 3-slide persisted onboarding and a 5-tab Material 3 navigation shell (`Home`, `Search`, `Favorites`, `My Listings`, `Profile`).
-- **Native Email/Password Auth**: Sign in, sign up, forgot/reset password, edit profile, upload avatar, and change password backed directly by PostgreSQL (zero Facebook / Google / Firebase SDKs).
-- **Real-Time Currency Conversion (`THB` / `USD` / `CNY`)**: Live FX rates via Rust API (`open.er-api.com` / `frankfurter.dev`), AppBar 1-tap currency sheet, and live rate panel in Settings.
-- **Multilingual & Themeable**: `TH` / `EN` / `ZH` localization, `System` / `Light` / `Dark` theme modes, and bundled **LINE Seed Sans TH** font (SIL OFL 1.1).
-- **Search & Property Details**: 77 Thai provinces, advanced filters, price-per-unit display, exterior/interior gallery, OpenStreetMap view, Google Maps launch, Share, Favorite toggle (optimistic with rollback), **Contact Owner**, **Mortgage Calculator** bottom sheet (`15/20/25/30` year presets + principal/interest bar), **360° Virtual Tour**, **Market Price Benchmark**, and **Verified Agent Profile** (`/agent/:id`).
-- **Listing Creation & Management**: 3-step create/edit Stepper (type & specs, interactive OpenStreetMap pin picker, amenities & multi-image upload up to 5 per category), pull-to-refresh, status updates, inquiry viewer, and delete confirmation.
+**ลงประกาศและติดตามลูกค้า**
+- ฟอร์มลงประกาศ 3 ขั้นตอน: ข้อมูลทรัพย์, ปักหมุดบนแผนที่, สิ่งอำนวยความสะดวกและรูป (หมวดละไม่เกิน 5 รูป)
+- จัดการประกาศของฉัน ดูสถิติ เปลี่ยนสถานะ และอ่านข้อความสอบถาม
+- Agent CRM: pipeline ลูกค้า ปฏิทินนัดดูทรัพย์ และคัดลอกไฟล์ `.ics`
 
-## Tech Stack
+**แชทเรียลไทม์**
+- แชทผ่าน WebSocket แสดงสถานะออนไลน์ กำลังพิมพ์ และอ่านแล้ว พร้อมเชื่อมต่อใหม่อัตโนมัติ
+- ส่งรูปหรือแปลน แชร์ตำแหน่ง ส่งการ์ดนัดดูทรัพย์ ค้นหาข้อความ บล็อกและรายงานผู้ใช้
 
-| Component | Package / Version |
+**ความปลอดภัย (ตามแนวทาง OWASP MASVS)**
+- เก็บ token ใน `flutter_secure_storage`, ต่ออายุ token อัตโนมัติเมื่อได้ 401 โดยกันการ refresh ซ้อน
+- ปิด cleartext traffic บน Android และปิด `allowBackup`, ตรวจลิงก์ภายนอกว่าเป็น HTTPS ที่อนุญาตก่อนเปิด
+
+## เทคโนโลยีที่ใช้
+
+| ส่วน | เทคโนโลยี |
 | :--- | :--- |
-| **Framework** | Flutter `3.50` / Dart `3.14` (Material 3) |
-| **State & Routing** | `flutter_riverpod ^3.0.0`, `go_router ^18.0.0` |
-| **Networking & Storage** | `dio ^5.10.0` (JWT + 401 refresh), `flutter_secure_storage ^11.0.0`, `shared_preferences ^2.5.0` |
-| **Maps, Chat & Media** | `flutter_map ^8.0.0`, `latlong2 ^0.9.1`, `web_socket_channel ^3.0.0`, `image_picker ^1.2.0`, `flutter_svg ^2.2.0` |
-| **Utilities & Testing** | `intl`, `url_launcher`, `share_plus`, `mocktail`, `flutter_lints ^6.0.0` |
-| **Typography** | Bundled **LINE Seed Sans TH** (`TTF`, 5 weights, SIL OFL 1.1) |
+| Framework | Flutter 3.50, Dart 3.14, Material 3 |
+| State และ Routing | `flutter_riverpod ^3.0.0`, `go_router ^18.0.0` (25 routes) |
+| Network และ Storage | `dio ^5.10.0`, `flutter_secure_storage ^11.0.0`, `shared_preferences ^2.5.0` |
+| แผนที่ แชท และสื่อ | `flutter_map ^8.0.0`, `latlong2`, `web_socket_channel ^3.0.0`, `image_picker`, `flutter_svg` |
+| อื่น ๆ | `intl`, `url_launcher`, `share_plus`, `mocktail`, `flutter_lints ^6.0.0` |
+| ฟอนต์ | LINE Seed Sans TH (5 น้ำหนัก, SIL OFL 1.1) |
 
-## Project Structure
+## โครงสร้างโปรเจค
 
 ```text
 BF-property-Mobile/
 ├── lib/
 │   ├── main.dart
-│   ├── core/            # config (isSafeExternalHttps), l10n (th/en/zh), network (Dio), theme, utils
-│   ├── models/          # auth, chat, engagement, exchange_rates, growth, inquiry, paginated, property, search_filter, user
-│   ├── providers/       # auth, chat, core, exchange_rates, properties, settings
-│   ├── repositories/    # admin, alerts (push devices), auth, chat (rich/block/report), favorite, growth, inquiry, property, token_storage, user
-│   ├── router/          # app_router.dart (25 GoRoutes + 5-tab shell)
-│   ├── screens/         # onboarding, auth, home, search, property_detail, agent, chat, crm, listing_form, my_listings, favorites, profile, settings, contact, terms
-│   └── widgets/         # bf_bottom_nav_bar, property_card, loan_calculator_sheet (4-mode), qr_code_view, social_share_sheet, contact_owner_sheet
-├── assets/
-│   ├── fonts/           # LINESeedSansTH-{Thin,Regular,Bold,ExtraBold,Black}.ttf + LICENSE.txt
-│   ├── icons/           # SVG icons
-│   └── images/          # Copyright-free vector illustrations
-├── test/                # models, providers, utils, widgets, security, chat, v2_3, v2_4, v2_5 tests (44 tests)
-├── docs/                # Separated User Manual & Technical Docs (MD + TH PDFs + screenshots)
-└── pubspec.yaml · analysis_options.yaml · .env.example · LICENSE
+│   ├── core/           # config, l10n (th/en/zh), network (Dio), theme, utils
+│   ├── models/         # auth, chat, engagement, exchange_rates, growth, inquiry, property, user ฯลฯ
+│   ├── providers/      # auth, chat, core, exchange_rates, properties, settings
+│   ├── repositories/   # admin, alerts, auth, chat, favorite, growth, inquiry, property, token_storage, user
+│   ├── router/         # app_router.dart
+│   ├── screens/        # onboarding, auth, home, search, property_detail, agent, chat, crm, listing_form ฯลฯ
+│   └── widgets/        # bf_bottom_nav_bar, property_card, loan_calculator_sheet, qr_code_view ฯลฯ
+├── assets/             # fonts, icons, images
+├── test/               # unit และ widget tests (44 รายการ)
+├── docs/               # คู่มือผู้ใช้, เอกสารเทคนิค, PDF และ screenshots
+├── android/ · ios/ · web/
+└── pubspec.yaml
 ```
 
----
+## เริ่มต้นใช้งาน
 
-## Quick Start
+### สิ่งที่ต้องมี
+- Flutter 3.50 ขึ้นไป (Dart 3.14)
+- API ของ [BF-property](https://github.com/MonDevx2/BF-property) v2.5 ที่รันอยู่บนพอร์ต `8080`
 
-### Prerequisites
-
-- **Flutter 3.50+** / Dart 3.14+
-- Running **BF-property v2.5 PostgreSQL + Rust API** on port `8080`
-
-### Run Locally
+### ติดตั้งและรัน
 
 ```bash
 flutter pub get
 
-# Android Emulator (10.0.2.2 maps to host localhost)
+# Android Emulator (10.0.2.2 คือ localhost ของเครื่องหลัก)
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 
-# iOS Simulator / Desktop
+# iOS Simulator หรือ Desktop
 flutter run --dart-define=API_BASE_URL=http://localhost:8080
 
-# Flutter Web
+# เว็บ
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
 
-# Physical Device (replace with your machine's LAN IP)
+# มือถือจริง (ใส่ IP ของเครื่องที่รัน API ในวง LAN)
 flutter run --dart-define=API_BASE_URL=http://<YOUR_LAN_IP>:8080
 ```
 
-Demo accounts:
-- Verified Agent / Seller: `demo@bf-property.com` / `Password123!` (`BF Premier Realty`)
-- Admin / Buyer: `admin@bf-property.com` / `Admin123!`
+### บัญชีทดสอบ
 
-## Configuration
-
-| Flag (`--dart-define`) | Default | Notes |
+| อีเมล | รหัสผ่าน | บทบาท |
 | :--- | :--- | :--- |
-| `API_BASE_URL` | `http://10.0.2.2:8080` (Android) / `http://localhost:8080` (other) | Base URL of the BF-property Rust API (no trailing slash) |
+| `demo@bf-property.com` | `Password123!` | นายหน้าที่ยืนยันแล้ว / ผู้ขาย |
+| `admin@bf-property.com` | `Admin123!` | ผู้ดูแลระบบ / ผู้ซื้อ |
 
-See `.env.example` and [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md) for full details.
+> บัญชีเหล่านี้มาจากข้อมูลตัวอย่างของฝั่ง API ใช้สำหรับทดสอบเท่านั้น
 
----
+## การตั้งค่า
 
-## Testing & Builds
+ส่งค่าผ่าน `--dart-define` ตอนรันหรือ build
+
+| ตัวแปร | ค่าเริ่มต้น | คำอธิบาย |
+| :--- | :--- | :--- |
+| `API_BASE_URL` | `http://10.0.2.2:8080` (Android), `http://localhost:8080` (อื่น ๆ) | ที่อยู่ API ของ BF-property ไม่ต้องมี `/` ปิดท้าย |
+
+ดูตัวอย่างใน `.env.example` และรายละเอียดใน [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md)
+
+## การทดสอบและ Build
 
 ```bash
-# Static analysis (use --no-fatal-infos for Flutter 3.47+ material_ui info notices)
+# ตรวจโค้ด
 flutter analyze --no-fatal-infos
 
-# Unit & Widget test suite
+# รันเทสต์
 flutter test
 
-# Release builds
+# Build สำหรับใช้งานจริง
 flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com
 flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example.com
 flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 ```
 
-## What's New in v2.5 (Financial Suite, Transit Pro, QR/History & Agent CRM)
+ผลล่าสุด (v2.5): `flutter analyze` ไม่มี error หรือ warning, `flutter test` ผ่าน 44/44 และ `flutter build web` สำเร็จ CI บน GitHub Actions รันทั้ง analyze และ test ทุกครั้งที่ push หรือเปิด PR
 
-- **4-Mode Financial Suite**: Expanded `LoanCalculatorSheet` with `SegmentedButton` modes: **Mortgage + Bank Rates**, **DSR Affordability**, **Land Transfer Fees & Tax** (0.01% stimulus cap ≤ 7M THB, 50/50 split, SBT vs Stamp Duty), and **Rental Yield & ROI**.
-- **Transit & Map Search Pro**: Curated Bangkok BTS/MRT/ARL/SRT station picker + radius chips, `CircleLayer` radius overlay, and zoom-aware grid marker clustering on `FlutterMap`.
-- **QR Brochure, Price History & Verified Reviews**: Pure-Dart **ISO/IEC 18004 QR Code** modal linking to `/properties/{slug}/brochure`, automatic **Price History** line chart (`CustomPainter`), **Similar Properties** carousel, **Recently Viewed** strip (`SharedPreferences`), and verified-interaction-only **Agent Reviews** on `/agent/:id`.
-- **Agent CRM (`/crm`, 25 total routes)**: Lead Pipeline CRUD with stage chips, Unified Viewing Calendar tab, and copyable RFC 5545 `.ics` export.
+## เอกสารประกอบ
 
-## What's New in v2.4 & v2.3 (Social Share, Bank Rates, Rich Chat & Growth Suite)
+| เอกสาร | Markdown | PDF |
+| :--- | :--- | :--- |
+| ภาพรวมโปรเจค | [README.md](README.md) | [BF-property-Mobile-README-TH.pdf](docs/BF-property-Mobile-README-TH.pdf) |
+| คู่มือผู้ใช้ | [USER_MANUAL.md](docs/USER_MANUAL.md) | [BF-property-Mobile-User-Manual-TH.pdf](docs/BF-property-Mobile-User-Manual-TH.pdf) |
+| เอกสารเทคนิค | [TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md) | [BF-property-Mobile-Technical-Docs-TH.pdf](docs/BF-property-Mobile-Technical-Docs-TH.pdf) |
 
-- **v2.4**: `SocialShareSheet` (5 platforms + share counter) and configurable **Thai Bank Mortgage Rates** (`BankInterestRate` chips + comparison table).
-- **Rich Real-Time Chat**: Collapsible in-chat message search (`?q=`), attachment sheet for **Image / Floor Plan upload** (`?category=chat`), **Location Pin sharing**, interactive **Viewing Appointment Cards** (Confirm/Decline live via WS `message_updated`), fullscreen image preview, **Block / Unblock** user, **Report User**, and blocked composer banner.
-- **Push Chat Alerts Toggle**: Settings switch registering/removing device endpoints via `GET/POST/DELETE /notifications/devices`.
-- **Agent Profile (`/agent/:id`)**: Public verified agent badge, agency, license no., bio, response rate, KPI stats, and property list reachable from Property Detail's clickable Agent Card.
-- **Featured Badge, Market Benchmark & 360° Tour**: Gold `★ Featured` badge on `PropertyCard` & Detail, live **Market Price Benchmark** progress bar (`below_market` / `fair_market` / `above_market`), and interactive drag-to-pan **360° Virtual Tour** bottom sheet with safe HTTPS external link guard (`AppConfig.isSafeExternalHttps`).
+## ประวัติเวอร์ชัน
 
-## What's New in v2.2 (Real-Time Buyer–Seller Chat)
+| เวอร์ชัน | การเปลี่ยนแปลงหลัก |
+| :--- | :--- |
+| v2.5 | เครื่องคิดเงิน 4 โหมด, ค้นตามสถานีรถไฟฟ้าและจัดกลุ่มหมุด, QR โบรชัวร์, ประวัติราคา, รีวิวนายหน้า, Agent CRM, Floating Pill Navbar |
+| v2.4 | แชร์ไปโซเชียล, อัตราดอกเบี้ยธนาคารไทยแบบตั้งค่าได้ |
+| v2.3 | แชทแบบ rich, บล็อกและรายงานผู้ใช้, แจ้งเตือนแชท, โปรไฟล์นายหน้า, Featured badge, ทัวร์ 360° |
+| v2.2 | แชทผู้ซื้อกับผู้ขายผ่าน WebSocket |
+| v2.1 | ฟอร์มลงประกาศครบเท่าเว็บ, ค้นหาบนแผนที่, เปรียบเทียบ, นัดดูทรัพย์, หน้า Admin, ปรับความปลอดภัยตาม MASVS, CI |
+| v1 (`v1-legacy`) | เวอร์ชัน Flutter เดิม |
 
-- **Instant WebSocket Chat (`/chat` & `/chat/:roomId`)**: Added `web_socket_channel ^3.0.0`, `AppConfig.apiWsUrl`, `ChatRoomsNotifier` (single-use WS ticket auth, heartbeat ping, exponential backoff reconnect, unread badges, presence, typing, read receipts `✓`/`✓✓`), `ChatRoomsScreen` (All/Buying/Selling filters), `ChatConversationScreen`, and entry points on Home, Profile, and Property Detail.
+## โปรเจคที่เกี่ยวข้อง
 
-## What's New in v2.1
+- [BF-property](https://github.com/MonDevx2/BF-property): REST API (Rust + PostgreSQL) และเว็บ Next.js ที่แอปนี้เชื่อมต่อ
 
-- **Listing Form Full Parity**: Sale / Rent toggle, deposit & minimum lease months, condo project/building fields, floors, year built, family size selector, sub-district, landmark, dynamic nearby places rows, and uploaded thumbnail previews with `×` remove buttons.
-- **Map Search, Compare & Alerts**: Toggle **List / Map View** in Search with `flutter_map` price pins & **"Search this area"**, compare up to **3 properties** (`/compare`), **Save Search** (`/saved-searches`), and **Notifications** (`/notifications`) with AppBar bell unread badges.
-- **Appointments, Analytics, Trust & Admin**: Viewing date/time slots in Contact Owner, two-way **Inquiries & Appointments** (`/inquiries`), **Owner Analytics** KPI strip + search/status filter chips on My Listings, **Verified** & **Price Drop** badges, **Report Listing**, **Email Verification**, and **Admin Panel** (`/admin`).
-- **OWASP MASVS Security Hardening**: Restricted Android cleartext traffic via `network_security_config.xml`, disabled `allowBackup`, hardened `flutter_secure_storage` v11 options, added `ApiClient` same-origin Bearer guard + `Completer` refresh lock, hardened `AppConfig.resolveImageUrl()`, and added GoRouter auth/admin route guards.
-- **GitHub Actions CI**: Automated `flutter analyze --no-fatal-infos` and `flutter test` on every push/PR (`.github/workflows/ci.yml`).
+## สัญญาอนุญาต
 
-Latest verified results (v2.5):
-- `flutter analyze --no-fatal-infos`: **0 errors, 0 warnings**
-- `flutter test`: **44/44 passed** (including `v2_5_test.dart` for financial tools, ISO/IEC 18004 QR format bits, transit/review/CRM models, 4-mode `LoanCalculatorSheet`, and `BfBottomNavBar`)
-- `flutter build web`: **clean** (Wasm dry run succeeded)
-
----
-
-## Branching & Releases
-
-- `master` — Current BF-property Mobile v2.5 release
-- `v1-legacy` (tag) — Backup snapshot of legacy Flutter codebase
-- `feat/flutter-v2-full-features` — Merged feature branch
-
-## Media & Font Licenses
-
-- **Illustrations**: All property-type and seeded listing assets are **100% synthetic, copyright-free architectural vector illustrations** (legacy `screenshot/` folder removed).
-- **Typography**: Bundled **LINE Seed Sans TH** font files are copyright LINE Corporation and distributed under the **SIL Open Font License 1.1** (`assets/fonts/LINESeedSansTH-LICENSE.txt`).
-
-## Contributing
-
-1. Create a feature branch from `master` (e.g., `git checkout -b feat/your-feature`).
-2. Run `flutter analyze --no-fatal-infos` and `flutter test` before opening a Pull Request.
-
-## License
-
-Licensed under the [MIT License](LICENSE). Third-party font assets carry their own license (`SIL OFL 1.1`).
+โค้ดเผยแพร่ภายใต้ [MIT License](LICENSE) ภาพประกอบทั้งหมดเป็นภาพเวกเตอร์ที่สร้างขึ้นเอง ฟอนต์ LINE Seed Sans TH เป็นลิขสิทธิ์ของ LINE Corporation ภายใต้ SIL Open Font License 1.1
