@@ -40,6 +40,9 @@ class UserModel {
   bool get isEmailVerified => emailVerifiedAt != null && emailVerifiedAt!.isNotEmpty;
   bool get isAdmin => role == 'admin';
 
+  /// Only agents, agency owners and admins may add CRM customers or boost listings.
+  bool get isAgent => role == 'agent' || role == 'agency_owner' || role == 'admin';
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: json['id'] as String? ?? '',

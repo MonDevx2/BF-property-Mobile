@@ -236,14 +236,17 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
         'inside_images': _insideImages.map((e) => e.toJson()).toList(),
       };
       final repo = ref.read(propertyRepositoryProvider);
-      if (widget.initialProperty == null) {
-        await repo.create(payload);
-      } else {
-        await repo.update(widget.initialProperty!.id, payload);
-      }
+      final saved = widget.initialProperty == null
+          ? await repo.create(payload)
+          : await repo.update(widget.initialProperty!.id, payload);
       await ref.read(myListingsProvider.notifier).refresh();
       ref.invalidate(recommendedPropertiesProvider);
       if (!mounted) return;
+      if (saved.isPendingReview) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).tr('listingSubmitted'))),
+        );
+      }
       context.pop();
     } catch (e) {
       if (mounted) {
