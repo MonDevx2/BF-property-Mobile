@@ -143,6 +143,22 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 
 ผลล่าสุด (v2.5): `flutter analyze` ไม่มี error หรือ warning, `flutter test` ผ่าน 44/44 และ `flutter build web` สำเร็จ CI บน GitHub Actions รันทั้ง analyze และ test ทุกครั้งที่ push หรือเปิด PR
 
+## Release อัตโนมัติ
+
+ทุกครั้งที่ merge เข้า `master` GitHub Actions จะรันเทสต์ build แล้วออก Release ใหม่ให้เอง โดยเริ่มที่ v2.5.0 ถ้ามีขั้นตอนไหนไม่ผ่านจะไม่ออก Release ส่วน Pull Request จะรันแค่เทสต์กับ build
+
+| ข้อความ commit | เลขเวอร์ชันที่เพิ่ม |
+| :--- | :--- |
+| `feat!:` หรือมี `BREAKING CHANGE:` | major เช่น v1.2.3 เป็น v2.0.0 |
+| `feat:` | minor เช่น v1.2.3 เป็น v1.3.0 |
+| อื่น ๆ | patch เช่น v1.2.3 เป็น v1.2.4 |
+
+ไฟล์ใน Release: APK สำหรับ Android และเอกสาร PDF
+
+APK ใช้ API ที่ `http://10.0.2.2:8080` ซึ่งเปิดได้เฉพาะใน Android Emulator ถ้าจะใช้กับมือถือจริง ให้ตั้ง repository variables ชื่อ `API_BASE_URL` และ `WEB_BASE_URL` เป็นที่อยู่แบบ `https://`
+
+APK เซ็นด้วย debug key ที่สร้างใหม่ทุกครั้ง จึงติดตั้งทับเวอร์ชันเก่าไม่ได้ ต้องลบแอปเดิมก่อน
+
 ## เอกสารประกอบ
 
 | เอกสาร | Markdown | PDF |
