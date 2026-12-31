@@ -231,3 +231,16 @@ flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 - `flutter analyze --no-fatal-infos`: **0 errors, 0 warnings**.
 - `flutter test`: **44/44 passed** (including `test/v2_5_test.dart` covering financial formulas, QR format info bits, model JSON/filter serialization, 4-mode `LoanCalculatorSheet`, and `BfBottomNavBar` widget tests).
 - `flutter build web --dart-define=API_BASE_URL=http://localhost:8090`: exit 0 (`✓ Built build/web`).
+
+---
+
+## จองโรงแรม BFhotel (ใช้กับ API v2.8 ขึ้นไป)
+
+- แอปเรียก API ของ BF-property เท่านั้น แล้ว BF-property เรียก BFhotel ผ่าน API gateway คีย์ระหว่างระบบจึงไม่อยู่ในแอป
+- `lib/repositories/hotel_repository.dart` เรียก `/hotels`, `/hotels/search` และ `/hotel-bookings/**` ส่วน `hotelsEnabledProvider` อ่าน `hotels_enabled` จาก `/system/status` เพื่อแสดงหรือซ่อนเมนู
+- เส้นทางใหม่ 4 เส้น (รวม 29): `/hotels` เปิดดูได้ทุกคน ส่วน `/hotels/book`, `/hotel-bookings` และ `/hotel-bookings/:id` ต้องเข้าสู่ระบบ เมื่อเข้าสู่ระบบแล้วแอปจะพากลับมาที่เดิมด้วย `next` ซึ่งรับเฉพาะเส้นทางของโรงแรม
+- ฟอร์มจองสร้าง UUID ครั้งเดียวต่อหนึ่งฟอร์ม การกดยืนยันซ้ำหลังเน็ตหลุดจึงไม่เกิดการจองซ้ำ
+- หน้ารายละเอียดการจองโหลดใหม่ทุก 30 วินาทีเฉพาะตอนที่รอโรงแรม และโหลดใหม่เมื่อกลับมาจากแอปอื่น
+- `ApiClient` ทำสำเนา `FormData` ก่อนส่งซ้ำหลังต่ออายุ token สลิปจึงส่งผ่านแม้ token หมดอายุระหว่างที่อยู่ในแอปธนาคาร
+- ข้อความ 3 ภาษาอยู่ใน `lib/core/l10n/hotel_strings.dart` ใช้คำเดียวกับหน้าเว็บ ส่วนวันที่และเวลาใช้เวลาที่โรงแรม (UTC+7) เสมอ
+- ชุดทดสอบอยู่ที่ `test/hotel_test.dart`

@@ -6,8 +6,14 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
 
+/// The address of [path] (sign in or sign up) that continues at [next] afterwards.
+String authLocation(String path, String next) => '$path?next=${Uri.encodeQueryComponent(next)}';
+
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  /// Where to continue after signing in, instead of the home screen.
+  final String? next;
+
+  const SignInScreen({super.key, this.next});
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -38,7 +44,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       return;
     }
     if (authState.value != null) {
-      context.go('/home');
+      final next = widget.next;
+      if (next == null) {
+        context.go('/home');
+      } else {
+        context.pushReplacement(next);
+      }
     }
   }
 
@@ -111,7 +122,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 ),
                 const SizedBox(height: 14),
                 OutlinedButton(
-                  onPressed: () => context.push('/signup'),
+                  onPressed: () {
+                    final next = widget.next;
+                    if (next == null) {
+                      context.push('/signup');
+                    } else {
+                      context.pushReplacement(authLocation('/signup', next));
+                    }
+                  },
                   child: Text(l10n.tr('signUp')),
                 ),
                 const SizedBox(height: 18),

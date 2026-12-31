@@ -12,6 +12,7 @@ import '../../providers/chat_provider.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/engagement_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
+import '../../providers/hotel_providers.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/loan_calculator_sheet.dart';
@@ -185,6 +186,7 @@ class HomeScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(recommendedPropertiesProvider);
+          ref.invalidate(hotelsEnabledProvider);
           await ref.read(exchangeRatesProvider.notifier).refresh(force: true);
           if (user != null) await ref.read(favoritesProvider.notifier).refresh();
         },
@@ -267,6 +269,12 @@ class HomeScreen extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (ref.watch(hotelsEnabledProvider).value ?? false)
+                  ActionChip(
+                    avatar: const Icon(Icons.hotel_outlined, size: 16, color: AppTheme.teal),
+                    label: Text(l10n.tr('navHotels')),
+                    onPressed: () => context.push('/hotels'),
+                  ),
                 ActionChip(
                   avatar: const Icon(Icons.calculate_outlined, size: 16, color: AppTheme.navy),
                   label: Text(l10n.tr('financialSuite')),

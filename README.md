@@ -45,6 +45,12 @@ BF-property Mobile คือแอปฝั่งผู้ใช้ของแ�
 - เห็นว่าประกาศไหนรอตรวจ และประกาศไหนต้องแก้ พร้อมเหตุผลจากทีมงาน
 - Agent CRM: pipeline ลูกค้า ปฏิทินนัดดูทรัพย์ และคัดลอกไฟล์ `.ics`
 
+**จองโรงแรม BFhotel**
+- ค้นหาห้องว่างตามวันและจำนวนผู้เข้าพัก ดูราคารวมภาษีและเงื่อนไขก่อนจอง (ต้องเข้าสู่ระบบก่อนยืนยันการจอง)
+- โอนมัดจำด้วย QR พร้อมเพย์ของโรงแรม ส่งสลิปจากคลังรูป และดูสถานะที่อัปเดตเอง
+- ยกเลิกการจองโดยเห็นค่าธรรมเนียมและยอดเงินคืนก่อนยืนยัน และรับแจ้งเตือนเมื่อโรงแรมตอบกลับ
+- เมนูโรงแรมจะแสดงเมื่อ API ของ BF-property เชื่อมกับ BFhotel แล้วเท่านั้น (ค่า `hotels_enabled` จาก `/api/v1/system/status`)
+
 **แชทเรียลไทม์**
 - แชทผ่าน WebSocket แสดงสถานะออนไลน์ กำลังพิมพ์ และอ่านแล้ว พร้อมเชื่อมต่อใหม่อัตโนมัติ
 - ส่งรูปหรือแปลน แชร์ตำแหน่ง ส่งการ์ดนัดดูทรัพย์ ค้นหาข้อความ บล็อกและรายงานผู้ใช้
@@ -58,7 +64,7 @@ BF-property Mobile คือแอปฝั่งผู้ใช้ของแ�
 | ส่วน | เทคโนโลยี |
 | :--- | :--- |
 | Framework | Flutter 3.50, Dart 3.14, Material 3 |
-| State และ Routing | `flutter_riverpod ^3.0.0`, `go_router ^18.0.0` (25 routes) |
+| State และ Routing | `flutter_riverpod ^3.0.0`, `go_router ^18.0.0` (29 routes) |
 | Network และ Storage | `dio ^5.10.0`, `flutter_secure_storage ^11.0.0`, `shared_preferences ^2.5.0` |
 | แผนที่ แชท และสื่อ | `flutter_map ^8.0.0`, `latlong2`, `web_socket_channel ^3.0.0`, `image_picker`, `flutter_svg` |
 | อื่น ๆ | `intl`, `url_launcher`, `share_plus`, `mocktail`, `flutter_lints ^6.0.0` |
@@ -71,14 +77,14 @@ BF-property-Mobile/
 ├── lib/
 │   ├── main.dart
 │   ├── core/           # config, l10n (th/en/zh), network (Dio), theme, utils
-│   ├── models/         # auth, chat, engagement, exchange_rates, growth, inquiry, property, user ฯลฯ
-│   ├── providers/      # auth, chat, core, exchange_rates, properties, settings
-│   ├── repositories/   # admin, alerts, auth, chat, favorite, growth, inquiry, property, token_storage, user
+│   ├── models/         # auth, chat, engagement, exchange_rates, growth, hotel, inquiry, property, user ฯลฯ
+│   ├── providers/      # auth, chat, core, exchange_rates, hotel, properties, settings
+│   ├── repositories/   # admin, alerts, auth, chat, favorite, growth, hotel, inquiry, property, token_storage, user
 │   ├── router/         # app_router.dart
-│   ├── screens/        # onboarding, auth, home, search, property_detail, agent, chat, crm, listing_form ฯลฯ
+│   ├── screens/        # onboarding, auth, home, search, property_detail, hotels, agent, chat, crm, listing_form ฯลฯ
 │   └── widgets/        # bf_bottom_nav_bar, property_card, loan_calculator_sheet, qr_code_view ฯลฯ
 ├── assets/             # fonts, icons, images
-├── test/               # unit และ widget tests (44 รายการ)
+├── test/               # unit และ widget tests (63 รายการ)
 ├── docs/               # คู่มือผู้ใช้, เอกสารเทคนิค, PDF และ screenshots
 ├── android/ · ios/ · web/
 └── pubspec.yaml
@@ -142,7 +148,7 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example
 flutter build web --release --dart-define=API_BASE_URL=https://api.example.com
 ```
 
-ผลล่าสุด (v2.5): `flutter analyze` ไม่มี error หรือ warning, `flutter test` ผ่าน 44/44 และ `flutter build web` สำเร็จ CI บน GitHub Actions รันทั้ง analyze และ test ทุกครั้งที่ push หรือเปิด PR
+ผลล่าสุด: `flutter analyze` ไม่มี error หรือ warning, `flutter test` ผ่าน 63/63 และ `flutter build web` สำเร็จ CI บน GitHub Actions รันทั้ง analyze และ test ทุกครั้งที่ push หรือเปิด PR
 
 ## Release อัตโนมัติ
 

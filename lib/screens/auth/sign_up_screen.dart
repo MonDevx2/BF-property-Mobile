@@ -7,7 +7,10 @@ import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
-  const SignUpScreen({super.key});
+  /// Where to continue after signing up, instead of the home screen.
+  final String? next;
+
+  const SignUpScreen({super.key, this.next});
 
   @override
   ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
@@ -45,7 +48,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       return;
     }
     if (authState.value != null) {
-      context.go('/home');
+      final next = widget.next;
+      if (next == null) {
+        context.go('/home');
+      } else {
+        context.pushReplacement(next);
+      }
     }
   }
 

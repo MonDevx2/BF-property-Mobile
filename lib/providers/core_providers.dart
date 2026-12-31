@@ -12,6 +12,7 @@ import '../repositories/auth_repository.dart';
 import '../repositories/chat_repository.dart';
 import '../repositories/favorite_repository.dart';
 import '../repositories/growth_repository.dart';
+import '../repositories/hotel_repository.dart';
 import '../repositories/inquiry_repository.dart';
 import '../repositories/property_repository.dart';
 import '../repositories/token_storage.dart';
@@ -66,6 +67,10 @@ final chatRepositoryProvider = Provider<ChatRepository>(
 
 final growthRepositoryProvider = Provider<GrowthRepository>(
   (ref) => GrowthRepository(ref.watch(apiClientProvider)),
+);
+
+final hotelRepositoryProvider = Provider<HotelRepository>(
+  (ref) => HotelRepository(ref.watch(apiClientProvider)),
 );
 
 final bankRatesProvider = FutureProvider<List<BankInterestRate>>(

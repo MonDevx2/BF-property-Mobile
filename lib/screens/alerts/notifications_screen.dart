@@ -5,6 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../providers/engagement_providers.dart';
 
+/// The server writes these titles in English, so the app says them in the reader's language.
+const _hotelTitles = {
+  'hotel_booking_received': 'notifHotelReceived',
+  'hotel_confirmed': 'notifHotelConfirmed',
+  'hotel_cancelled': 'notifHotelCancelled',
+  'hotel_slip_rejected': 'notifHotelSlipRejected',
+  'hotel_refunded': 'notifHotelRefunded',
+  'hotel_booking_failed': 'notifHotelFailed',
+};
+
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
@@ -41,7 +51,9 @@ class NotificationsScreen extends ConsumerWidget {
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (_, i) {
                 final n = data.items[i];
+                final hotelTitle = _hotelTitles[n.kind];
                 IconData icon = Icons.notifications_outlined;
+                if (hotelTitle != null) icon = Icons.hotel_outlined;
                 if (n.kind == 'price_drop') icon = Icons.trending_down;
                 if (n.kind == 'saved_search_match') icon = Icons.bookmark_added_outlined;
                 if (n.kind == 'property_verified') icon = Icons.verified_outlined;
@@ -56,7 +68,7 @@ class NotificationsScreen extends ConsumerWidget {
                       color: n.isRead ? Colors.grey : Theme.of(context).colorScheme.primary,
                     ),
                     title: Text(
-                      n.title,
+                      hotelTitle == null ? n.title : l10n.tr(hotelTitle),
                       style: TextStyle(fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w700),
                     ),
                     subtitle: Text(n.body),
@@ -73,6 +85,8 @@ class NotificationsScreen extends ConsumerWidget {
                         context.push('/property/${link.replaceFirst('/properties/', '')}');
                       } else if (link == '/inquiries') {
                         context.push('/inquiries');
+                      } else if (link.startsWith('/hotel-bookings/')) {
+                        context.push(link);
                       }
                     },
                   ),

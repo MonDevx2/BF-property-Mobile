@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/chat_models.dart';
+import '../models/hotel_models.dart';
 import '../models/property_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
@@ -20,6 +21,10 @@ import '../screens/contact/contact_screen.dart';
 import '../screens/crm/crm_screen.dart';
 import '../screens/favorites/favorites_screen.dart';
 import '../screens/home/home_screen.dart';
+import '../screens/hotels/hotel_book_screen.dart';
+import '../screens/hotels/hotel_booking_screen.dart';
+import '../screens/hotels/hotel_bookings_screen.dart';
+import '../screens/hotels/hotel_screen.dart';
 import '../screens/inquiries/inquiries_screen.dart';
 import '../screens/listing_form/listing_form_screen.dart';
 import '../screens/my_listings/my_listings_screen.dart';
@@ -44,6 +49,15 @@ const _authRequiredPaths = {
   '/listing-form',
 };
 
+bool _isHotelBookingPath(String path) =>
+    path == '/hotels/book' || path == '/hotel-bookings' || path.startsWith('/hotel-bookings/');
+
+/// Signing in only leads on to the hotel screens, whatever a link asks for.
+String? _nextAfterSignIn(GoRouterState state) {
+  final next = state.uri.queryParameters['next'];
+  return next != null && _isHotelBookingPath(Uri.tryParse(next)?.path ?? '') ? next : null;
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final hasSeen = ref.watch(settingsProvider.select((s) => s.hasSeenOnboarding));
 
@@ -61,12 +75,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       if ((_authRequiredPaths.contains(path) || path.startsWith('/chat/')) && user == null) {
         return '/signin';
       }
+      if (_isHotelBookingPath(path) && user == null) {
+        return authLocation('/signin', state.uri.toString());
+      }
       return null;
     },
     routes: [
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
-      GoRoute(path: '/signin', builder: (_, __) => const SignInScreen()),
-      GoRoute(path: '/signup', builder: (_, __) => const SignUpScreen()),
+      GoRoute(path: '/signin', builder: (_, state) => SignInScreen(next: _nextAfterSignIn(state))),
+      GoRoute(path: '/signup', builder: (_, state) => SignUpScreen(next: _nextAfterSignIn(state))),
       GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordScreen()),
       GoRoute(
         path: '/property/:slug',
@@ -99,6 +116,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/saved-searches', builder: (_, __) => const SavedSearchesScreen()),
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: '/inquiries', builder: (_, __) => const InquiriesScreen()),
+      GoRoute(path: '/hotels', builder: (_, __) => const HotelScreen()),
+      GoRoute(
+        path: '/hotels/book',
+        builder: (_, state) => HotelBookScreen(
+          roomTypeId: int.tryParse(state.uri.queryParameters['room'] ?? '') ?? 0,
+          stay: HotelStay.fromQuery(state.uri.queryParameters),
+        ),
+      ),
+      GoRoute(path: '/hotel-bookings', builder: (_, __) => const HotelBookingsScreen()),
+      GoRoute(
+        path: '/hotel-bookings/:id',
+        builder: (_, state) => HotelBookingScreen(bookingId: state.pathParameters['id'] ?? ''),
+      ),
       GoRoute(path: '/admin', builder: (_, __) => const AdminScreen()),
       GoRoute(path: '/edit-profile', builder: (_, __) => const EditProfileScreen()),
       GoRoute(path: '/change-password', builder: (_, __) => const ChangePasswordScreen()),

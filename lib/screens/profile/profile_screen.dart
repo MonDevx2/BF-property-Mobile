@@ -7,6 +7,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/core_providers.dart';
+import '../../providers/hotel_providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -219,6 +220,15 @@ class ProfileScreen extends ConsumerWidget {
                     onTap: () => context.push('/notifications'),
                   ),
                   const Divider(height: 1),
+                  if (ref.watch(hotelsEnabledProvider).value ?? false) ...[
+                    ListTile(
+                      leading: const Icon(Icons.hotel_outlined),
+                      title: Text(l10n.tr('navHotelBookings')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/hotel-bookings'),
+                    ),
+                    const Divider(height: 1),
+                  ],
                   ListTile(
                     leading: const Icon(Icons.home_work_outlined),
                     title: Text(l10n.tr('myListings')),
