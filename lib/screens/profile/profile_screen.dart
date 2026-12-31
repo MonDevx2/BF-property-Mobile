@@ -133,6 +133,7 @@ class ProfileScreen extends ConsumerWidget {
                             ],
                           ),
                           Text(user.email, style: Theme.of(context).textTheme.bodySmall),
+                          Text(l10n.roleLabel(user.role), style: Theme.of(context).textTheme.bodySmall),
                           if (!user.isEmailVerified)
                             TextButton(
                               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28)),

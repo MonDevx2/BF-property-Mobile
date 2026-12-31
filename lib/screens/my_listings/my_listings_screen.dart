@@ -14,6 +14,7 @@ import '../../providers/exchange_rates_provider.dart';
 import '../../providers/properties_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/property_card.dart';
+import '../../widgets/review_status_notice.dart';
 import '../../widgets/social_share_sheet.dart';
 
 class MyListingsScreen extends ConsumerStatefulWidget {
@@ -195,60 +196,66 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
                           currency: settings.currency,
                           rates: rates,
                           onTap: () => context.push('/property/${prop.slug}'),
-                          footer: Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
+                          footer: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              OutlinedButton.icon(
-                                icon: const Icon(Icons.sync, size: 16),
-                                label: Text(l10n.tr('updateStatus')),
-                                onPressed: () => _showStatusDialog(prop),
-                              ),
-                              OutlinedButton.icon(
-                                icon: const Icon(Icons.edit_outlined, size: 16),
-                                label: Text(l10n.tr('edit')),
-                                onPressed: () => context.push('/listing-form', extra: prop),
-                              ),
-                              OutlinedButton.icon(
-                                icon: const Icon(Icons.mail_outline, size: 16),
-                                label: Text(l10n.tr('inquiries')),
-                                onPressed: () => context.push('/inquiries'),
-                              ),
-                              OutlinedButton.icon(
-                                icon: const Icon(Icons.share_outlined, size: 16),
-                                label: Text(l10n.tr('sharesCount')),
-                                onPressed: () {
-                                  final shareUrl = AppConfig.propertyShareUrl(prop.slug);
-                                  final priceText = CurrencyFormatter.format(
-                                    prop.price,
-                                    settings.currency,
-                                    customRates: rates,
-                                  );
-                                  final payload = SocialShareHelper.buildPropertyCaption(
-                                    property: prop,
-                                    formattedPrice: '$priceText${prop.isRent ? '/mo' : ''}',
-                                    url: shareUrl,
-                                    langCode: Localizations.localeOf(context).languageCode,
-                                  );
-                                  showSocialShareSheet(
-                                    context,
-                                    title: l10n.tr('shareSocial'),
-                                    shareTitle: prop.name,
-                                    shareUrl: shareUrl,
-                                    ogImageUrl: AppConfig.propertyOgImageUrl(prop.slug),
-                                    caption: payload.caption,
-                                    hashtags: payload.hashtags,
-                                    onChannelShared: (channel) {
-                                      ref
-                                          .read(propertyRepositoryProvider)
-                                          .recordShare(prop.id, channel);
+                              ReviewStatusNotice(property: prop),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  OutlinedButton.icon(
+                                    icon: const Icon(Icons.sync, size: 16),
+                                    label: Text(l10n.tr('updateStatus')),
+                                    onPressed: () => _showStatusDialog(prop),
+                                  ),
+                                  OutlinedButton.icon(
+                                    icon: const Icon(Icons.edit_outlined, size: 16),
+                                    label: Text(l10n.tr(prop.needsChanges ? 'reviewFixAndResend' : 'edit')),
+                                    onPressed: () => context.push('/listing-form', extra: prop),
+                                  ),
+                                  OutlinedButton.icon(
+                                    icon: const Icon(Icons.mail_outline, size: 16),
+                                    label: Text(l10n.tr('inquiries')),
+                                    onPressed: () => context.push('/inquiries'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    icon: const Icon(Icons.share_outlined, size: 16),
+                                    label: Text(l10n.tr('sharesCount')),
+                                    onPressed: () {
+                                      final shareUrl = AppConfig.propertyShareUrl(prop.slug);
+                                      final priceText = CurrencyFormatter.format(
+                                        prop.price,
+                                        settings.currency,
+                                        customRates: rates,
+                                      );
+                                      final payload = SocialShareHelper.buildPropertyCaption(
+                                        property: prop,
+                                        formattedPrice: '$priceText${prop.isRent ? '/mo' : ''}',
+                                        url: shareUrl,
+                                        langCode: Localizations.localeOf(context).languageCode,
+                                      );
+                                      showSocialShareSheet(
+                                        context,
+                                        title: l10n.tr('shareSocial'),
+                                        shareTitle: prop.name,
+                                        shareUrl: shareUrl,
+                                        ogImageUrl: AppConfig.propertyOgImageUrl(prop.slug),
+                                        caption: payload.caption,
+                                        hashtags: payload.hashtags,
+                                        onChannelShared: (channel) {
+                                          ref
+                                              .read(propertyRepositoryProvider)
+                                              .recordShare(prop.id, channel);
+                                        },
+                                      );
                                     },
-                                  );
-                                },
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                onPressed: () => _confirmDelete(prop),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                    onPressed: () => _confirmDelete(prop),
+                                  ),
+                                ],
                               ),
                             ],
                           ),

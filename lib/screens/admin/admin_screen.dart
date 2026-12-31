@@ -228,7 +228,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                     return ListTile(
                       title: Text(u.displayName),
                       subtitle: Text('${u.email} • ${u.listingCount} listings'),
-                      trailing: Chip(label: Text(u.role)),
+                      trailing: Chip(label: Text(l10n.roleLabel(u.role))),
                     );
                   },
                 );

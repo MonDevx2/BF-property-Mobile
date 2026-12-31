@@ -80,6 +80,8 @@ class PropertyModel {
   final String ownerName;
   final int viewCount;
   final int shareCount;
+  final String reviewStatus;
+  final String? reviewNote;
   final bool isFavorite;
   final String createdAt;
   final String updatedAt;
@@ -130,11 +132,15 @@ class PropertyModel {
     required this.ownerName,
     required this.viewCount,
     this.shareCount = 0,
+    this.reviewStatus = 'approved',
+    this.reviewNote,
     this.isFavorite = false,
     required this.createdAt,
     required this.updatedAt,
   });
 
+  bool get isPendingReview => reviewStatus == 'pending';
+  bool get needsChanges => reviewStatus == 'rejected';
   bool get isRent => listingIntent == 'rent';
   bool get hasPriceDrop => lastPrice != null && lastPrice! > price;
 
@@ -200,6 +206,9 @@ class PropertyModel {
       ownerName: json['owner_name'] as String? ?? '',
       viewCount: (json['view_count'] as num?)?.toInt() ?? 0,
       shareCount: (json['share_count'] as num?)?.toInt() ?? 0,
+      // Older API versions do not send a review status: everything they return is live.
+      reviewStatus: json['review_status'] as String? ?? 'approved',
+      reviewNote: json['review_note'] as String?,
       isFavorite: json['is_favorite'] as bool? ?? false,
       createdAt: json['created_at'] as String? ?? '',
       updatedAt: json['updated_at'] as String? ?? '',
@@ -288,6 +297,8 @@ class PropertyModel {
       contactEmail: contactEmail,
       ownerName: ownerName,
       viewCount: viewCount,
+      reviewStatus: reviewStatus,
+      reviewNote: reviewNote,
       isFavorite: isFavorite ?? this.isFavorite,
       createdAt: createdAt,
       updatedAt: updatedAt,

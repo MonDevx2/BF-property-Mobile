@@ -7,6 +7,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/growth_models.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -185,6 +186,7 @@ class _CrmScreenState extends ConsumerState<CrmScreen> with SingleTickerProvider
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final leadsAsync = ref.watch(crmLeadsProvider);
+    final canAddLeads = ref.watch(authProvider).value?.isAgent ?? false;
     final calAsync = ref.watch(crmCalendarProvider);
     final settings = ref.watch(settingsProvider);
     final rates = ref.watch(currentRatesMapProvider);
@@ -207,11 +209,13 @@ class _CrmScreenState extends ConsumerState<CrmScreen> with SingleTickerProvider
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddLeadDialog,
-        icon: const Icon(Icons.person_add_outlined),
-        label: Text(l10n.tr('crmAddLead')),
-      ),
+      floatingActionButton: canAddLeads
+          ? FloatingActionButton.extended(
+              onPressed: _showAddLeadDialog,
+              icon: const Icon(Icons.person_add_outlined),
+              label: Text(l10n.tr('crmAddLead')),
+            )
+          : null,
       body: TabBarView(
         controller: _tabCtrl,
         children: [
@@ -246,7 +250,15 @@ class _CrmScreenState extends ConsumerState<CrmScreen> with SingleTickerProvider
                         ? leads
                         : leads.where((l) => l.stage == _stageFilter).toList();
                     if (filtered.isEmpty) {
-                      return Center(child: Text(l10n.tr('noResults')));
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Text(
+                            l10n.tr(canAddLeads ? 'noResults' : 'crmAgentsOnly'),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      );
                     }
                     return RefreshIndicator(
                       onRefresh: () async => ref.invalidate(crmLeadsProvider),
