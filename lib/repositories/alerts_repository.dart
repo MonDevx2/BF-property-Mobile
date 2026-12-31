@@ -69,6 +69,17 @@ class AlertsRepository {
     }
   }
 
+  /// False on a server without a Firebase account, and on versions from before push alerts.
+  Future<bool> canPushToPhones() async {
+    try {
+      final resp = await _client.dio.get('/notifications/push-config');
+      return resp.data['data']?['mobile'] as bool? ?? false;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return false;
+      throw ApiException.fromDioError(e);
+    }
+  }
+
   Future<List<PushSubscriptionModel>> listPushDevices() async {
     try {
       final resp = await _client.dio.get('/notifications/devices');
@@ -83,13 +94,11 @@ class AlertsRepository {
   Future<PushSubscriptionModel> registerPushDevice({
     required String platform,
     required String endpointOrToken,
-    bool enabled = true,
   }) async {
     try {
       final resp = await _client.dio.post('/notifications/devices', data: {
         'platform': platform,
         'endpoint_or_token': endpointOrToken,
-        'enabled': enabled,
       });
       return PushSubscriptionModel.fromJson(resp.data['data'] as Map<String, dynamic>);
     } on DioException catch (e) {

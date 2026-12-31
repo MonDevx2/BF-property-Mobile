@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user_model.dart';
 import 'core_providers.dart';
+import 'push_provider.dart';
 
 class AuthNotifier extends AsyncNotifier<UserModel?> {
   @override
@@ -33,6 +34,13 @@ class AuthNotifier extends AsyncNotifier<UserModel?> {
   }
 
   Future<void> logout() async {
+    final device = ref.read(pushDeviceProvider);
+    try {
+      await device.turnOff();
+    } catch (_) {
+      // Offline: the phone forgets its address instead, so nothing reaches it.
+      await device.forget().catchError((_) {});
+    }
     await ref.read(authRepositoryProvider).logout();
     state = const AsyncData(null);
   }
@@ -55,6 +63,12 @@ class AuthNotifier extends AsyncNotifier<UserModel?> {
   Future<void> uploadAvatar(String filePath) async {
     final updated = await ref.read(userRepositoryProvider).uploadAvatar(filePath);
     state = AsyncData(updated);
+  }
+
+  Future<void> deleteAccount(String password) async {
+    await ref.read(authRepositoryProvider).deleteAccount(password);
+    await ref.read(pushDeviceProvider).forget().catchError((_) {});
+    state = const AsyncData(null);
   }
 
   void setUser(UserModel user) {

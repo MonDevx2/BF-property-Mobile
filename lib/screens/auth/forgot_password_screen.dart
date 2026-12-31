@@ -18,7 +18,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _emailCtrl = TextEditingController();
   final _tokenCtrl = TextEditingController();
   final _newPassCtrl = TextEditingController();
-  bool _requested = false;
+  /// Only a development server answers with the token itself. Everyone else gets a link by mail.
+  bool _hasToken = false;
+  bool _sent = false;
   bool _busy = false;
 
   @override
@@ -39,8 +41,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     try {
       final token =
           await ref.read(authRepositoryProvider).forgotPassword(_emailCtrl.text);
-      if (token != null) _tokenCtrl.text = token;
-      setState(() => _requested = true);
+      if (!mounted) return;
+      _tokenCtrl.text = token ?? '';
+      setState(() {
+        _hasToken = token != null;
+        _sent = true;
+      });
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -88,7 +94,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!_requested) ...[
+            if (!_sent) ...[
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
@@ -98,6 +104,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               FilledButton(
                 onPressed: _busy ? null : _requestToken,
                 child: Text(l10n.tr('confirm')),
+              ),
+            ] else if (!_hasToken) ...[
+              const Icon(Icons.mark_email_read_outlined, size: 52),
+              const SizedBox(height: 14),
+              Text(l10n.tr('resetLinkSent'), textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () => context.go('/signin'),
+                child: Text(l10n.tr('backToSignIn')),
               ),
             ] else ...[
               TextField(

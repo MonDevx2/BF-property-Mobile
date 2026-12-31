@@ -23,6 +23,14 @@ void main() {
     expect(AppConfig.apiWsUrl, startsWith('ws'));
   });
 
+  test('The chat address keeps the gateway prefix', () {
+    expect(AppConfig.wsUrlFor('https://bf.example'), 'wss://bf.example/api/v1/chat/ws');
+    expect(
+      AppConfig.wsUrlFor('http://10.0.2.2:8090/property'),
+      'ws://10.0.2.2:8090/property/api/v1/chat/ws',
+    );
+  });
+
   test('Chat models parse Rust API JSON payload accurately', () {
     final payload = ChatRoomsPayload.fromJson({
       'rooms': [

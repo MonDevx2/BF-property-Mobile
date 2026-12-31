@@ -110,6 +110,16 @@ class AuthRepository {
     }
   }
 
+  /// Deletes the signed-in account for good, and signs this phone out.
+  Future<void> deleteAccount(String password) async {
+    try {
+      await _client.dio.post('/auth/delete-account', data: {'password': password});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+    await _tokens.clear();
+  }
+
   Future<String?> requestEmailVerification() async {
     try {
       final resp = await _client.dio.post('/auth/request-email-verification');

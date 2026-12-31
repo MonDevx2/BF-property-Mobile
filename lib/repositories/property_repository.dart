@@ -106,6 +106,16 @@ class PropertyRepository {
     }
   }
 
+  /// The owner's answer to "is this still available?".
+  Future<PropertyModel> confirmAvailable(String id) async {
+    try {
+      final resp = await _client.dio.post('/properties/$id/still-available');
+      return PropertyModel.fromJson(resp.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
   Future<void> delete(String id) async {
     try {
       await _client.dio.delete('/properties/$id');

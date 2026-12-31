@@ -36,6 +36,15 @@ class UserRepository {
     }
   }
 
+  /// The language of the mails and alerts that this account gets.
+  Future<void> setLocale(String code) async {
+    try {
+      await _client.dio.put('/users/me/locale', data: {'locale': code});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
   Future<UserModel> uploadAvatar(String filePath) async {
     try {
       final form = FormData.fromMap({

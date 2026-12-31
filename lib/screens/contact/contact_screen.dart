@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/core_providers.dart';
@@ -63,12 +64,14 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                   title: Text('BF-property Office'),
                   subtitle: Text('333 Mae Fah Luang University, Tha Sut, Chiang Rai 57100'),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.email_outlined),
-                  title: const Text('support@bf-property.local'),
-                  onTap: () => launchUrl(Uri.parse('mailto:support@bf-property.local')),
-                ),
+                if (AppConfig.supportEmail.isNotEmpty) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.email_outlined),
+                    title: const Text(AppConfig.supportEmail),
+                    onTap: () => launchUrl(Uri(scheme: 'mailto', path: AppConfig.supportEmail)),
+                  ),
+                ],
               ],
             ),
           ),

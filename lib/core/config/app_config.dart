@@ -6,6 +6,9 @@ class AppConfig {
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _envWebBaseUrl = String.fromEnvironment('WEB_BASE_URL');
 
+  /// Shown on the contact screen when the build has one.
+  static const String supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
+
   static String get apiBaseUrl {
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl.replaceAll(RegExp(r'/$'), '');
@@ -38,12 +41,17 @@ class AppConfig {
   static String agentOgImageUrl(String agentId) =>
       '$webBaseUrl/agents/${Uri.encodeComponent(agentId)}/opengraph-image';
 
+  static String get privacyUrl => '$webBaseUrl/privacy';
+
   static String get apiV1Url => '$apiBaseUrl/api/v1';
 
-  static String get apiWsUrl {
-    final uri = Uri.parse(apiBaseUrl);
+  static String get apiWsUrl => wsUrlFor(apiBaseUrl);
+
+  /// Keeps the path of the base address: behind BF-API-GATEWAY it ends with /property.
+  static String wsUrlFor(String baseUrl) {
+    final uri = Uri.parse(baseUrl);
     final wsScheme = uri.scheme == 'https' ? 'wss' : 'ws';
-    return uri.replace(scheme: wsScheme, path: '/api/v1/chat/ws').toString();
+    return uri.replace(scheme: wsScheme, path: '${uri.path}/api/v1/chat/ws').toString();
   }
 
   static String resolveImageUrl(String? path) {

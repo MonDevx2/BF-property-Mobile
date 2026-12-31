@@ -30,6 +30,7 @@ import '../screens/listing_form/listing_form_screen.dart';
 import '../screens/my_listings/my_listings_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/profile/change_password_screen.dart';
+import '../screens/profile/delete_account_screen.dart';
 import '../screens/profile/edit_profile_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/property_detail/property_detail_screen.dart';
@@ -46,6 +47,7 @@ const _authRequiredPaths = {
   '/notifications',
   '/edit-profile',
   '/change-password',
+  '/delete-account',
   '/listing-form',
 };
 
@@ -132,6 +134,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/admin', builder: (_, __) => const AdminScreen()),
       GoRoute(path: '/edit-profile', builder: (_, __) => const EditProfileScreen()),
       GoRoute(path: '/change-password', builder: (_, __) => const ChangePasswordScreen()),
+      GoRoute(path: '/delete-account', builder: (_, __) => const DeleteAccountScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
       GoRoute(path: '/contact', builder: (_, __) => const ContactScreen()),
       GoRoute(path: '/terms', builder: (_, __) => const TermsScreen()),

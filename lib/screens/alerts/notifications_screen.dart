@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/push/alert_link.dart';
 import '../../providers/engagement_providers.dart';
 
 /// The server writes these titles in English, so the app says them in the reader's language.
@@ -57,6 +58,8 @@ class NotificationsScreen extends ConsumerWidget {
                 if (n.kind == 'price_drop') icon = Icons.trending_down;
                 if (n.kind == 'saved_search_match') icon = Icons.bookmark_added_outlined;
                 if (n.kind == 'property_verified') icon = Icons.verified_outlined;
+                if (n.kind == 'listing_check' || n.kind == 'listing_hidden') icon = Icons.home_work_outlined;
+                if (n.kind.startsWith('boost_')) icon = Icons.auto_awesome_outlined;
                 if (n.kind.contains('inquiry') || n.kind.contains('appointment')) {
                   icon = Icons.message_outlined;
                 }
@@ -80,14 +83,9 @@ class NotificationsScreen extends ConsumerWidget {
                         await ref.read(notificationsProvider.notifier).markRead(n.id);
                       }
                       if (!context.mounted) return;
-                      final link = n.link ?? '';
-                      if (link.startsWith('/properties/')) {
-                        context.push('/property/${link.replaceFirst('/properties/', '')}');
-                      } else if (link == '/inquiries') {
-                        context.push('/inquiries');
-                      } else if (link.startsWith('/hotel-bookings/')) {
-                        context.push(link);
-                      }
+                      final path = appPathFor(n.link);
+                      if (path == null) return;
+                      isTabPath(path) ? context.go(path) : context.push(path);
                     },
                   ),
                 );

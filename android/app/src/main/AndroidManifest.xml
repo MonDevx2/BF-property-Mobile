@@ -26,6 +26,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Nothing is sent to Firebase until the person turns alerts on in Settings. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/alerts_channel_id" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_alert" />
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

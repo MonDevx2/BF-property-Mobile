@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'account_strings.dart';
 import 'hotel_strings.dart';
 
 class AppLocalizations {
@@ -229,8 +230,8 @@ class AppLocalizations {
       'unblockUser': 'Unblock',
       'blockedBanner': 'Messaging is blocked in this conversation.',
       'reportUser': 'Report User',
-      'pushAlerts': 'Chat Push Alerts',
-      'pushAlertsDesc': 'Register this device to receive real-time chat alerts.',
+      'pushAlerts': 'Alerts on this phone',
+      'pushAlertsDesc': 'Chats, replies, viewings and bookings, even when the app is closed.',
       'featured': 'Featured',
       'verifiedAgent': 'Verified Agent',
       'agentProfile': 'Agent Profile',
@@ -524,8 +525,8 @@ class AppLocalizations {
       'unblockUser': 'ปลดบล็อก',
       'blockedBanner': 'ไม่สามารถส่งข้อความได้เนื่องจากห้องนี้ถูกบล็อก',
       'reportUser': 'รายงานผู้ใช้',
-      'pushAlerts': 'แจ้งเตือนแชท (Push)',
-      'pushAlertsDesc': 'ลงทะเบียนอุปกรณ์นี้เพื่อรับแจ้งเตือนแชทแบบเรียลไทม์',
+      'pushAlerts': 'แจ้งเตือนบนเครื่องนี้',
+      'pushAlertsDesc': 'แชท คำตอบ นัดดูทรัพย์ และการจอง แม้ปิดแอปอยู่',
       'featured': 'แนะนำ',
       'verifiedAgent': 'นายหน้ายืนยันตัวตน',
       'agentProfile': 'โปรไฟล์นายหน้า',
@@ -819,8 +820,8 @@ class AppLocalizations {
       'unblockUser': '取消屏蔽',
       'blockedBanner': '此对话已被屏蔽，暂无法发送消息。',
       'reportUser': '举报用户',
-      'pushAlerts': '聊天推送提醒',
-      'pushAlertsDesc': '注册此设备以接收实时聊天消息提醒。',
+      'pushAlerts': '在此手机上接收提醒',
+      'pushAlertsDesc': '即使关闭应用，也能收到聊天、回复、看房和预订提醒。',
       'featured': '精选',
       'verifiedAgent': '认证经纪人',
       'agentProfile': '经纪人主页',
@@ -921,7 +922,11 @@ class AppLocalizations {
   String get languageCode => _code;
 
   String tr(String key) =>
-      _strings[_code]?[key] ?? hotelStrings[_code]?[key] ?? _strings['en']?[key] ?? key;
+      _strings[_code]?[key] ??
+      hotelStrings[_code]?[key] ??
+      accountStrings[_code]?[key] ??
+      _strings['en']?[key] ??
+      key;
 
   /// Like [tr], with [values] put into the {gaps} of the text.
   String fill(String key, Map<String, Object> values) => tr(key).replaceAllMapped(

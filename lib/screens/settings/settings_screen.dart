@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/exchange_rates.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/core_providers.dart';
 import '../../providers/exchange_rates_provider.dart';
+import '../../providers/push_provider.dart';
 import '../../providers/settings_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -18,48 +21,22 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _refreshing = false;
-  String? _pushDeviceId;
   bool _pushBusy = false;
 
-  @override
-  void initState() {
-    super.initState();
-    Future.microtask(_loadPushState);
-  }
-
-  Future<void> _loadPushState() async {
-    if (ref.read(authProvider).value == null) return;
-    try {
-      final devices = await ref.read(alertsRepositoryProvider).listPushDevices();
-      final active = devices.where((d) => d.enabled).toList();
-      if (mounted) {
-        setState(() => _pushDeviceId = active.isNotEmpty ? active.first.id : null);
-      }
-    } catch (_) {
-      // Ignore offline/unauth states.
-    }
-  }
-
   Future<void> _togglePush(bool enable) async {
-    final user = ref.read(authProvider).value;
-    if (user == null || _pushBusy) return;
+    if (_pushBusy) return;
+    final blocked = AppLocalizations.of(context).tr('pushAlertsBlocked');
     setState(() => _pushBusy = true);
+    String? problem;
     try {
-      if (!enable && _pushDeviceId != null) {
-        await ref.read(alertsRepositoryProvider).deletePushDevice(_pushDeviceId!);
-        if (mounted) setState(() => _pushDeviceId = null);
-      } else if (enable) {
-        final created = await ref.read(alertsRepositoryProvider).registerPushDevice(
-              platform: 'android',
-              endpointOrToken: 'bf-mobile-${user.id}-${DateTime.now().millisecondsSinceEpoch}',
-              enabled: true,
-            );
-        if (mounted) setState(() => _pushDeviceId = created.id);
-      }
-    } catch (_) {
-      // Keep previous toggle state.
+      if (!await ref.read(pushProvider.notifier).setEnabled(enable)) problem = blocked;
+    } catch (e) {
+      problem = e.toString();
     } finally {
       if (mounted) setState(() => _pushBusy = false);
+    }
+    if (problem != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem)));
     }
   }
 
@@ -79,6 +56,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final notifier = ref.read(settingsProvider.notifier);
     final fx = ref.watch(exchangeRatesProvider).value ?? ExchangeRates.fallback();
     final user = ref.watch(authProvider).value;
+    final push = ref.watch(pushProvider).value ?? const PushState();
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tr('settings'))),
@@ -262,18 +240,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
           ),
-          if (user != null) ...[
+          if (push.available) ...[
             const SizedBox(height: 12),
             Card(
               child: SwitchListTile(
                 secondary: const Icon(Icons.notifications_active_outlined, color: AppTheme.teal),
                 title: Text(l10n.tr('pushAlerts')),
                 subtitle: Text(l10n.tr('pushAlertsDesc')),
-                value: _pushDeviceId != null,
+                value: push.enabled,
                 onChanged: _pushBusy ? null : _togglePush,
               ),
             ),
           ],
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.shield_outlined, color: AppTheme.navy),
+                  title: Text(l10n.tr('privacy')),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => launchUrl(Uri.parse(AppConfig.privacyUrl), mode: LaunchMode.externalApplication),
+                ),
+                if (user != null) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
+                    title: Text(
+                      l10n.tr('deleteAccountLink'),
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/delete-account'),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
