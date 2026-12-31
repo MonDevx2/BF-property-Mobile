@@ -88,6 +88,9 @@ class ApiClient {
             final newAccess = await _refreshAccessToken();
             if (newAccess != null && newAccess.isNotEmpty) {
               req.headers['Authorization'] = 'Bearer $newAccess';
+              // A form can only be read once, so the second try sends a copy
+              final form = req.data;
+              if (form is FormData) req.data = form.clone();
               try {
                 final retry = await this.dio.fetch(req);
                 handler.resolve(retry);

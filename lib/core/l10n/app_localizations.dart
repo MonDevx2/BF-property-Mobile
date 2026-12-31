@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'hotel_strings.dart';
+
 class AppLocalizations {
   final Locale locale;
 
@@ -916,7 +918,16 @@ class AppLocalizations {
 
   static Set<String> keysFor(String lang) => _strings[lang]!.keys.toSet();
 
-  String tr(String key) => _strings[_code]?[key] ?? _strings['en']?[key] ?? key;
+  String get languageCode => _code;
+
+  String tr(String key) =>
+      _strings[_code]?[key] ?? hotelStrings[_code]?[key] ?? _strings['en']?[key] ?? key;
+
+  /// Like [tr], with [values] put into the {gaps} of the text.
+  String fill(String key, Map<String, Object> values) => tr(key).replaceAllMapped(
+        RegExp(r'\{(\w+)\}'),
+        (gap) => (values[gap[1]] ?? gap[0]).toString(),
+      );
 
   String roleLabel(String role) => switch (role) {
         'agent' => tr('roleAgent'),
